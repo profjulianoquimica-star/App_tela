@@ -119,7 +119,7 @@ const TV_URL=location.href.replace(/[?#].*$/,'').replace(/painel\.html$/,'');
 const ORG0={name:'Colégio Exemplo',unit:'Unidade Centro',logo:'',brand:'#7c5cff',gmode:'auto',gc:['#e4dbff','#ffe1d6','#d9f3ea'],city:0};
 let D={org:{},media:{},scenes:{},hl:{},devices:{},amb:{}};
 const BL={};
-let view=(location.hash||'#inicio').slice(1),E=null,eid=null,HLE=null,mtab='slides',EM=null,TF=null,bq='';
+let view=(location.hash||'#inicio').slice(1),E=null,eid=null,HLE=null,mtab='slides',EM=null,TF=null,bq='',mopen=false,mf='all';
 
 /* ícones */
 const IC={
@@ -209,7 +209,7 @@ async function load(){
 }
 
 /* navegação */
-function go(v){view=v;E=null;HLE=null;location.hash=v;render();scrollTo(0,0)}
+function go(v){view=v;E=null;HLE=null;EM=null;TF=null;mopen=false;location.hash=v;render();scrollTo(0,0)}
 function renderNav(){
   const o=D.org;
   $('#nav').innerHTML=`<div class="brand"><i style="${o.logo?`background-image:url('${o.logo}')`:`background:${gcss(grad(o))}`}"></i><div><b>${esc(o.name||'Sua escola')}</b><span>${esc(o.unit||'Painel das telas')}</span></div></div>`+
@@ -248,43 +248,53 @@ V.midias=()=>{
   const used=id=>Object.keys(inScenes(id)).length;
   const slides=Object.entries(D.media).filter(([i,m])=>isSlide(m)).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
   const ticks=Object.entries(D.media).filter(([i,m])=>m.type==='tick').sort((a,b)=>(a[1].ord||0)-(b[1].ord||0));
-  const tabs=`<div class="pills" style="margin-bottom:16px"><button class="pill ${mtab==='slides'?'on':''}" onclick="mtab='slides';EM=null;TF=null;render()">Slides (${slides.length})</button><button class="pill ${mtab==='faixa'?'on':''}" onclick="mtab='faixa';EM=null;TF=null;render()">Avisos da faixa (${ticks.length})</button></div>`;
-  const head=`<div class="top"><div><h1>Mídias</h1><div class="sub">Sua biblioteca: slides da área principal e avisos da faixa. Em cada item, marque em quais cenas ele aparece.</div></div></div>`+tabs;
+  const tabs=`<div class="pills" style="margin-bottom:16px"><button class="pill ${mtab==='slides'?'on':''}" onclick="mtab='slides';EM=null;TF=null;mopen=false;render()">Slides (${slides.length})</button><button class="pill ${mtab==='faixa'?'on':''}" onclick="mtab='faixa';EM=null;TF=null;mopen=false;render()">Avisos da faixa (${ticks.length})</button></div>`;
+  const head=`<div class="top"><div><h1>Mídias</h1><div class="sub">Slides da área principal e avisos da faixa. Em cada item, marque em quais cenas ele aparece.</div></div>
+    ${mtab==='slides'&&!EM&&!mopen?`<div class="row"><label class="btn sec file">Enviar imagens<input type="file" accept="image/*" multiple onchange="A.upload(this)"></label><button class="btn" onclick="mopen=true;TF=null;render()">+ Aviso de texto</button></div>`:''}</div>`+tabs;
   if(mtab==='faixa')return head+tickView(ticks);
   if(EM)return head+editMedia();
   if(!TF)TF={k:'',t:'',d:'',bg:'',img:'',from:'',until:'',dur:8,sc:{}};
-  return head+`<div class="two" style="margin-bottom:16px">
-    <div class="card" style="margin:0"><h2>Adicionar link ou arquivo</h2><p class="note">YouTube, imagem da internet ou vídeo .mp4.</p>
-      <input id="mu" placeholder="Cole o link aqui">
-      <input id="mn" placeholder="Nome na biblioteca (opcional)" style="margin-top:8px">
-      <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addLink()">Adicionar à biblioteca</button>
-      <label class="btn sec file">Enviar imagens<input type="file" accept="image/*" multiple onchange="A.upload(this)"></label></div>
-      <p class="note" style="margin:10px 0 0">Imagens enviadas são reduzidas para caber na TV. Envio de arquivo de vídeo fica para a versão com armazenamento: por enquanto, use YouTube ou um link .mp4.</p>
-    </div>
-    ${textForm('Novo aviso de texto','Criar aviso')}
-  </div>
-  <div class="grid">${slides.map(([id,m])=>`<div class="m"><div class="th" ${thumb(m)}>${thumbTxt(m)}</div><div class="b">
+  if(mopen)return head+textForm('Novo aviso de texto','Criar aviso');
+  const FT=[['all','Todos'],['img','Imagens'],['vid','Vídeos'],['yt','YouTube'],['text','Avisos']];
+  const shown=slides.filter(([i,m])=>mf==='all'||m.type===mf);
+  return head+`<div class="card" style="padding:16px 18px"><div class="row"><input id="mu" class="grow" style="flex:2" placeholder="Cole um link do YouTube, de imagem ou de vídeo .mp4"><input id="mn" class="grow" placeholder="Nome (opcional)"><button class="btn" onclick="A.addLink()">Adicionar</button></div>
+    <p class="note" style="margin:8px 2px 0">Para arquivos do computador, use "Enviar imagens" lá em cima. Envio de vídeo fica para a versão com armazenamento.</p></div>
+  <div class="row" style="margin:18px 0 12px"><div class="pills grow">${FT.map(([v,t])=>{const n=v==='all'?slides.length:slides.filter(([i,m])=>m.type===v).length;return n||v==='all'?`<button class="pill ${mf===v?'on':''}" onclick="mf='${v}';render()">${t} <span class="note">${n}</span></button>`:''}).join('')}</div></div>
+  <div class="grid">${shown.map(([id,m])=>`<div class="m"><div class="th" ${thumb(m)}>${thumbTxt(m)}</div><div class="b">
      <div><span class="tag">${TYPE[m.type]||m.type}</span> ${used(id)?`<span class="tag gr">em ${used(id)} cena${used(id)>1?'s':''}</span>`:'<span class="tag gr">em nenhuma cena</span>'} ${vtag(m)}</div>
      <b>${esc(m.name)}</b>
      <div class="row" style="margin-top:auto"><span class="note" style="flex:1">${m.type==='vid'||m.type==='yt'?(m.dur?m.dur+' s':'duração do vídeo'):(m.dur||8)+' s'}</span><button class="btn sec sm" onclick="A.editM('${id}')">Editar</button><button class="btn dang sm ic" onclick="A.delMedia('${id}')" aria-label="Excluir">×</button></div>
    </div></div>`).join('')||'<div class="empty">Nenhuma mídia ainda.</div>'}</div>`;
 };
-function textForm(title,btn){const f=TF;return `<div class="card" style="margin:0"><h2>${title}</h2><p class="note">Vira um slide grande, sem precisar de arte. Títulos longos diminuem sozinhos.</p>
-      <input placeholder="Chamada curta (ex.: Evento)" value="${esc(f.k)}" oninput="TF.k=this.value">
-      <input placeholder="Título (ex.: Feira de Ciências)" value="${esc(f.t)}" oninput="TF.t=this.value" style="margin-top:8px">
-      <textarea rows="3" placeholder="Texto (ex.: Sábado, das 9h às 13h, na quadra)" oninput="TF.d=this.value" style="margin-top:8px">${esc(f.d)}</textarea>
+function textForm(title,btn){const f=TF,bgcss=f.img?`background-image:linear-gradient(180deg,rgba(0,0,0,.05) 25%,rgba(0,0,0,.72)),url('${esc(src(f.img))}');background-size:cover;background-position:center;color:#fff`:`background:${f.bg||'linear-gradient(135deg,#e4dbff,#ffe1d6 55%,#d9f3ea)'};color:${f.bg&&isDark(f.bg)?'#fff':'#0b0b0f'}`;
+  const tl=(f.t||'').length,ts=tl>48?'clamp(18px,2.6vw,30px)':tl>28?'clamp(20px,3.2vw,38px)':'clamp(24px,4vw,48px)';
+  return `<div class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">${title}</h2><button class="btn sec sm" onclick="A.cancelEdit()">Cancelar</button></div>
+  <p class="note">Vira um slide grande, sem precisar de arte. Títulos longos diminuem sozinhos.</p>
+  <div class="two" style="margin-top:8px">
+    <div>
+      <label class="f">Chamada curta</label><input placeholder="Ex.: Evento" value="${esc(f.k)}" oninput="TF.k=this.value;A.tfPrev()">
+      <label class="f">Título</label><input placeholder="Ex.: Feira de Ciências" value="${esc(f.t)}" oninput="TF.t=this.value;A.tfPrev()">
+      <label class="f">Texto</label><textarea rows="3" placeholder="Ex.: Sábado, das 9h às 13h, na quadra" oninput="TF.d=this.value;A.tfPrev()">${esc(f.d)}</textarea>
       <label class="f">Fundo</label>
-      <div class="pills">${PRESETS.map(([v,t])=>`<button class="pill ${!f.img&&f.bg===v?'on':''}" onclick="TF.bg='${v}';TF.img='';render()" style="padding-left:8px"><span style="display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-5px;margin-right:6px;border:1px solid #ddd;background:${v||'linear-gradient(135deg,#e4dbff,#ffe1d6,#d9f3ea)'}"></span>${t}</button>`).join('')}
-        <label class="pill ${!f.img&&f.bg&&!PRESETS.some(x=>x[0]===f.bg)?'on':''}" style="display:inline-flex;align-items:center;gap:6px">Outra cor <input type="color" value="${esc(f.bg||'#1d3a8a')}" onchange="TF.bg=this.value;TF.img='';render()" style="width:32px;min-height:28px;padding:0;border:0"></label>
-        <label class="pill file ${f.img?'on':''}" style="display:inline-flex;align-items:center">${f.img?'✓ Imagem de fundo':'Imagem de fundo'}<input type="file" accept="image/*" onchange="A.tfImg(this)"></label></div>
-      <div class="th" style="height:120px;border-radius:16px;margin-top:10px;justify-content:flex-start;align-items:flex-end;padding:14px;text-align:left;${f.img?`background-image:linear-gradient(180deg,rgba(0,0,0,.05) 25%,rgba(0,0,0,.72)),url('${esc(src(f.img))}');color:#fff`:`background:${f.bg||'linear-gradient(135deg,#e4dbff,#ffe1d6 55%,#d9f3ea)'};color:${f.bg&&isDark(f.bg)?'#fff':'#0b0b0f'}`}"><div><div style="font-size:12px;opacity:.85">${esc(f.k)||'Chamada'}</div><div style="font-size:22px;letter-spacing:-.03em">${esc(f.t)||'Título do aviso'}</div></div></div>
-      <div class="row" style="margin-top:6px"><div class="grow"><label class="f">Mostrar a partir de</label><input type="date" value="${esc(f.from)}" onchange="TF.from=this.value"></div><div class="grow"><label class="f">Até (some sozinho depois)</label><input type="date" value="${esc(f.until)}" onchange="TF.until=this.value"></div><div style="width:110px"><label class="f">Segundos</label><input type="number" min="3" value="${esc(f.dur)}" onchange="TF.dur=+this.value"></div></div>
+      <div class="pills">${PRESETS.map(([v,t])=>`<button class="pill ${!f.img&&f.bg===v?'on':''}" onclick="TF.bg='${v}';TF.img='';render()" title="${t}" aria-label="${t}" style="width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center"><span style="display:block;width:24px;height:24px;border-radius:50%;border:1px solid #ddd;background:${v||'linear-gradient(135deg,#e4dbff,#ffe1d6,#d9f3ea)'}"></span></button>`).join('')}
+        <label class="pill ${!f.img&&f.bg&&!PRESETS.some(x=>x[0]===f.bg)?'on':''}" style="display:inline-flex;align-items:center;gap:6px">Outra <input type="color" value="${esc(f.bg||'#1d3a8a')}" onchange="TF.bg=this.value;TF.img='';render()" style="width:30px;min-height:26px;padding:0;border:0"></label>
+        <label class="pill file ${f.img?'on':''}" style="display:inline-flex;align-items:center">${f.img?'✓ Imagem':'Imagem de fundo'}<input type="file" accept="image/*" onchange="A.tfImg(this)"></label></div>
+      <div class="row" style="margin-top:2px"><div class="grow"><label class="f">Mostrar a partir de</label><input type="date" value="${esc(f.from)}" onchange="TF.from=this.value"></div><div class="grow"><label class="f">Até</label><input type="date" value="${esc(f.until)}" onchange="TF.until=this.value"></div><div style="width:96px"><label class="f">Segundos</label><input type="number" min="3" value="${esc(f.dur)}" onchange="TF.dur=+this.value"></div></div>
+      <p class="note" style="margin:6px 0 0">Depois da data "Até", o aviso sai das telas sozinho.</p>
       ${f.id?'':`<label class="f">Aparece nas cenas</label>${sceneChecks(f.sc,'A.tfSc')}`}
-      <div class="row" style="margin-top:14px"><button class="btn" onclick="A.saveText()">${btn}</button>${f.id?'<button class="btn sec" onclick="A.cancelEdit()">Cancelar</button>':''}</div>
-    </div>`}
+      <div class="row" style="margin-top:18px"><button class="btn" onclick="A.saveText()">${btn}</button></div>
+    </div>
+    <div class="sticky"><label class="f">Como fica na TV</label>
+      <div id="tfp" style="position:relative;padding-top:56.25%;border-radius:20px;overflow:hidden;${bgcss}"><div style="position:absolute;inset:0;padding:6% 7%;display:flex;flex-direction:column;justify-content:flex-end">
+        <div id="tfk" style="font-size:clamp(11px,1.3vw,16px);font-weight:600;opacity:.85;margin-bottom:6px">${esc(f.k)||'Chamada'}</div>
+        <div id="tft" style="font-size:${ts};font-weight:600;letter-spacing:-.04em;line-height:1.02;margin-bottom:8px">${esc(f.t)||'Título do aviso'}</div>
+        <div id="tfd" style="font-size:clamp(12px,1.5vw,18px);opacity:.85;line-height:1.35;max-width:85%">${esc(f.d)||'Texto de apoio do aviso.'}</div></div></div>
+    </div>
+  </div></div>`}
 function editMedia(){const m=D.media[EM];if(!m){EM=null;return ''}
   const sc=inScenes(EM);
-  return `<div class="two" style="margin-bottom:16px">${m.type==='text'?textForm('Editar aviso','Salvar aviso'):`<div class="card" style="margin:0"><h2>Editar mídia</h2>
+  if(m.type==='text')return textForm('Editar aviso','Salvar aviso')+`<div class="card"><h2>Aparece nas cenas</h2><p class="note">Toque para incluir ou tirar. Ao incluir, o item entra no fim da sequência da cena.</p>${sceneChecks(sc,'A.togScene')}</div>`;
+  return `<div class="two" style="margin-bottom:16px">${`<div class="card" style="margin:0"><h2>Editar mídia</h2>
     <div class="th" style="height:160px;border-radius:16px;margin:8px 0" ${thumb(m)}>${thumbTxt(m)}</div>
     <label class="f">Nome</label><input value="${esc(m.name)}" oninput="TF.name=this.value">
     <div class="row"><div class="grow"><label class="f">Mostrar a partir de</label><input type="date" value="${esc(TF.from)}" onchange="TF.from=this.value"></div><div class="grow"><label class="f">Até</label><input type="date" value="${esc(TF.until)}" onchange="TF.until=this.value"></div>
@@ -472,9 +482,10 @@ const A={
     ['from','until'].forEach(k=>{if(f[k])m[k]=f[k];else delete m[k]});if(!m.img)delete m.img;
     D.media[id]=m;await P('set','media/'+id,m);
     if(!f.id)for(const sid of Object.keys(f.sc).filter(k=>f.sc[k])){const s=D.scenes[sid];s.items=arr(s.items);s.items.push({m:id});await P('set','scenes/'+sid,s)}
-    TF=null;EM=null;await save('rev',Date.now(),f.id?'Aviso salvo.':'Aviso criado.');render()},
+    TF=null;EM=null;mopen=false;mf='all';await save('rev',Date.now(),f.id?'Aviso salvo.':'Aviso criado.');render()},
   editM(id){const m=D.media[id];EM=id;TF={id,name:m.name,k:m.k||'',t:m.t||'',d:m.d||'',bg:m.bg||'',img:m.img||'',from:m.from||'',until:m.until||'',dur:m.dur??8,sc:{}};render();scrollTo(0,0)},
-  cancelEdit(){EM=null;TF=null;render()},
+  cancelEdit(){EM=null;TF=null;mopen=false;render()},
+  tfPrev(){const f=TF,k=$('#tfk');if(!k)return;k.textContent=f.k||'Chamada';$('#tft').textContent=f.t||'Título do aviso';$('#tfd').textContent=f.d||'Texto de apoio do aviso.';const tl=f.t.length;$('#tft').style.fontSize=tl>48?'clamp(18px,2.6vw,30px)':tl>28?'clamp(20px,3.2vw,38px)':'clamp(24px,4vw,48px)'},
   async saveM(){const m={...D.media[EM]};if(TF.name&&TF.name.trim())m.name=TF.name.trim();m.dur=+TF.dur||0;['from','until'].forEach(k=>{if(TF[k])m[k]=TF[k];else delete m[k]});
     D.media[EM]=m;await save('media/'+EM,m,'Mídia salva.');EM=null;TF=null;render()},
   async togScene(sid){const s=D.scenes[sid];s.items=arr(s.items);const has=s.items.some(i=>i.m===EM);

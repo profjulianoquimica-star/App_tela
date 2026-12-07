@@ -441,9 +441,13 @@ function poll(){
     if(e)return;
     if(!d){DB.set('devices/'+CODE,{seen:Date.now(),paired:false},function(){});dev=null;if(paired||firstLoad)showPair();firstLoad=false;return}
     if(!d.paired){dev=d;if(paired||firstLoad)showPair();firstLoad=false;return}
-    var changed=!dev||!dev.paired||d.scene!==dev.scene||d.kind!==dev.kind;dev=d;firstLoad=false;
-    $('dname').innerHTML=esc(d.name||'Esta tela');
-    DB.get('rev',function(e2,r){if(changed||r!==rev||!paired){rev=r;loadAll(d.scene)}});
+    firstLoad=false;$('dname').innerHTML=esc(d.name||'Esta tela');
+    function go2(a){
+      var eff={paired:true,name:d.name,amb:a?a.name:'',scene:a?a.scene:d.scene,kind:a?a.kind:d.kind};
+      var changed=!dev||!dev.paired||eff.scene!==dev.scene||eff.kind!==dev.kind;dev=eff;
+      DB.get('rev',function(e2,r){if(changed||r!==rev||!paired){rev=r;loadAll(eff.scene)}});
+    }
+    if(d.amb)DB.get('ambientes/'+d.amb,function(e3,a){if(e3)return;go2(a||null)});else go2(null);
   });
 }
 function beat(){if(!PREVIEW&&dev)DB.set('devices/'+CODE+'/seen',Date.now(),function(){})}
@@ -469,7 +473,7 @@ panel.addEventListener('keydown',idle);
 var idleT;function idle(){clearTimeout(idleT);idleT=setTimeout(closeP,60000)}
 gear.addEventListener('click',function(e){e.stopPropagation();openP()});
 function openP(){
-  $('dinfo').innerHTML='Código <b>'+CODE+'</b>'+(paired?' · Cena: <b>'+esc(S.sceneName||'nenhuma')+'</b> · '+(S.kind==='interna'?'Interna':'Pública'):' · aguardando conexão');
+  $('dinfo').innerHTML='Código <b>'+CODE+'</b>'+(paired?(dev&&dev.amb?' · Ambiente: <b>'+esc(dev.amb)+'</b>':'')+' · Cena: <b>'+esc(S.sceneName||'nenhuma')+'</b> · '+(S.kind==='interna'?'Interna':'Pública'):' · aguardando conexão');
   $('purl2').innerHTML=esc(SHORT_URL);
   panel.className='open';$('shade').className='open';idle();var f=panel.getElementsByTagName('button')[0];if(f)f.focus()}
 function closeP(){panel.className='';$('shade').className='';clearTimeout(idleT);closedAt=Date.now()}

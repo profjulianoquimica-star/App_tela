@@ -117,7 +117,7 @@ const arr=a=>!a?[]:Array.isArray(a)?a.filter(x=>x!=null):Object.values(a);
 const CITIES=['São Paulo','Rio de Janeiro','Belo Horizonte','Curitiba','Porto Alegre','Brasília','Salvador','Recife','Fortaleza','Manaus'];
 const TV_URL=location.href.replace(/[?#].*$/,'').replace(/painel\.html$/,'');
 const ORG0={name:'Colégio Exemplo',unit:'Unidade Centro',logo:'',brand:'#7c5cff',gmode:'auto',gc:['#e4dbff','#ffe1d6','#d9f3ea'],city:0};
-let D={org:{},media:{},scenes:{},hl:{},devices:{}};
+let D={org:{},media:{},scenes:{},hl:{},devices:{},amb:{}};
 const BL={};
 let view=(location.hash||'#inicio').slice(1),E=null,eid=null,HLE=null;
 
@@ -159,6 +159,7 @@ function thumb(m){
 }
 function thumbTxt(m){if(!m)return '';if(m.type==='vid')return '▶ vídeo';if(m.type==='text')return esc(m.t||'Aviso');return ''}
 function isDark(hex){const h=hex.replace('#','');if(h.length<6)return false;const r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);return (r*299+g*587+b*114)/1000<140}
+function eff(d){const a=d&&d.amb&&D.amb[d.amb];return a?{scene:a.scene,kind:a.kind,amb:a}:{scene:d.scene,kind:d.kind,amb:null}}
 function online(d){return d&&d.seen&&Date.now()-d.seen<150000}
 function ago(t){if(!t)return 'nunca';const s=(Date.now()-t)/1000;if(s<90)return 'agora';if(s<3600)return 'há '+Math.round(s/60)+' min';if(s<86400)return 'há '+Math.round(s/3600)+' h';return 'há '+Math.round(s/86400)+' dias'}
 function fmtDur(s){s=Math.round(s);return s>=60?Math.floor(s/60)+' min'+(s%60?' '+(s%60)+' s':''):s+' s'}
@@ -190,12 +191,12 @@ async function seed(){
   const hl={bdays:[{name:'Marina Costa',info:'Secretaria · quarta',photo:'f1.jpg'},{name:'Paulo Reis',info:'Física · sexta',photo:''}],
     events:[{k:'Próximo evento',title:'Formatura do 9º ano',info:'18 de dezembro, 19h · Auditório',img:'f2.jpg'}],
     agenda:[{date:d(4),title:'Feira de Ciências',info:'9h · Quadra'},{date:d(7),title:'Conselho de classe',info:'14h · Sala 3'},{date:d(10),title:'Formatura do 9º ano',info:'19h · Auditório'}]};
-  await P('set','org',ORG0);await P('set','media',media);await P('set','scenes',scenes);await P('set','hl',hl);await P('set','rev',Date.now());
+  await P('set','ambientes',{a1:{name:'Recepção',kind:'publica',scene:'c1'},a2:{name:'Sala dos professores',kind:'interna',scene:'c1'}});await P('set','org',ORG0);await P('set','media',media);await P('set','scenes',scenes);await P('set','hl',hl);await P('set','rev',Date.now());
 }
 async function load(){
-  const [org,media,scenes,hl,devices]=await Promise.all(['org','media','scenes','hl','devices'].map(k=>P('get',k)));
+  const [org,media,scenes,hl,devices,amb]=await Promise.all(['org','media','scenes','hl','devices','ambientes'].map(k=>P('get',k)));
   if(!org&&!media&&!scenes){await seed();return load()}
-  D={org:{...ORG0,...(org||{})},media:media||{},scenes:scenes||{},hl:hl||{},devices:devices||{}};
+  D={org:{...ORG0,...(org||{})},media:media||{},scenes:scenes||{},hl:hl||{},devices:devices||{},amb:amb||{}};
   await loadBlobs([...Object.values(D.media).map(m=>m.url),...arr(D.hl.events).map(e=>e.img)]);
 }
 
@@ -266,7 +267,7 @@ V.cenas=()=>{
   const LN={elevador:'Elevador',faixa:'Com faixa',cheia:'Tela cheia'};
   return `<div class="top"><div><h1>Cenas</h1><div class="sub">Uma cena é a sequência que toca em loop, com o layout da tela.</div></div><button class="btn" onclick="A.newScene()">+ Nova cena</button></div>
   <div class="grid">${Object.entries(D.scenes).map(([id,s])=>{const it=arr(s.items);const tot=it.reduce((a,i)=>{const m=D.media[i.m];return a+(+(i.dur??m?.dur)||((m&&(m.type==='vid'||m.type==='yt'))?20:8))},0);
-    const first=D.media[it[0]?.m],nt=devs.filter(d=>d.scene===id).length;
+    const first=D.media[it[0]?.m],nt=devs.filter(d=>eff(d).scene===id).length;
     return `<div class="m" style="cursor:pointer" onclick="A.edit('${id}')"><div class="th" ${thumb(first)}>${thumbTxt(first)}</div><div class="b"><b style="font-size:18px">${esc(s.name)}</b>
       <span class="note">${it.length} itens · cerca de ${fmtDur(tot)}</span><div><span class="tag">${LN[s.layout]||'Elevador'}</span> <span class="tag gr">${nt} tela${nt===1?'':'s'}</span></div></div></div>`}).join('')||'<div class="empty">Nenhuma cena ainda.</div>'}</div>`;
 };
@@ -335,22 +336,41 @@ V.destaques=()=>{
 
 /* DISPOSITIVOS */
 V.dispositivos=()=>{
-  const devs=Object.entries(D.devices).filter(([c,d])=>d.paired).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+  const devs=Object.entries(D.devices).filter(([c,d])=>d.paired);
+  const ambs=Object.entries(D.amb).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
   const scOpts=cur=>`<option value="">Nenhuma</option>`+Object.entries(D.scenes).map(([id,s])=>`<option value="${id}" ${id===cur?'selected':''}>${esc(s.name)}</option>`).join('');
-  return `<div class="top"><div><h1>Dispositivos</h1><div class="sub">As telas conectadas e a cena que cada uma toca.</div></div><button class="btn sec" onclick="A.refreshDev()">Atualizar status</button></div>
-  <div class="card"><h2>Conectar nova tela</h2><p class="note">Abra <b>${esc(TV_URL.replace(/^https?:\/\//,''))}</b> no navegador da TV e digite o código que aparecer.</p>
-    <div class="row"><input id="pc" class="code" placeholder="Código" maxlength="6" style="max-width:200px;text-transform:uppercase"><input id="pn" class="grow" placeholder="Nome da tela (ex.: Recepção, Sala dos professores)">
-      <select id="ps" style="max-width:220px">${scOpts(Object.keys(D.scenes)[0])}</select></div>
-    <div class="row" style="margin-top:10px"><div class="pills grow" id="pk"><button class="pill on" data-v="publica" onclick="A.pk(this)">Pública</button><button class="pill" data-v="interna" onclick="A.pk(this)">Interna</button></div><button class="btn" onclick="A.pair()">Conectar</button></div>
+  const amOpts=cur=>`<option value="">Sem ambiente</option>`+ambs.map(([id,a])=>`<option value="${id}" ${id===cur?'selected':''}>${esc(a.name)}</option>`).join('');
+  const kOpts=cur=>`<option value="publica" ${cur!=='interna'?'selected':''}>Pública</option><option value="interna" ${cur==='interna'?'selected':''}>Interna</option>`;
+  const KN=k=>k==='interna'?'Interna':'Pública';
+  const groups=[...ambs.map(([id,a])=>[id,a]),['',null]];
+  const row=([c,d])=>{const a=d.amb&&D.amb[d.amb];return `<tr><td><span class="dot ${online(d)?'ok':''}"></span><b>${esc(d.name||'Sem nome')}</b><div class="note code">${c}</div></td>
+      <td><select onchange="A.devSet('${c}','amb',this.value)">${amOpts(a?d.amb:'')}</select></td>
+      <td>${a?`<span class="note">${KN(a.kind)} · pelo ambiente</span>`:`<select onchange="A.devSet('${c}','kind',this.value)">${kOpts(d.kind)}</select>`}</td>
+      <td>${a?`<span class="note">${esc(D.scenes[a.scene]?.name||'Nenhuma')} · pelo ambiente</span>`:`<select onchange="A.devSet('${c}','scene',this.value)">${scOpts(d.scene)}</select>`}</td>
+      <td class="hide-m note">${online(d)?'online':ago(d.seen)}</td>
+      <td><button class="btn dang sm" onclick="A.unpair('${c}')">Desconectar</button></td></tr>`};
+  return `<div class="top"><div><h1>Dispositivos</h1><div class="sub">Ambientes, as telas de cada um e a cena que tocam.</div></div><button class="btn sec" onclick="A.refreshDev()">Atualizar status</button></div>
+  <div class="card"><h2>Ambientes</h2><p class="note">Um ambiente é um lugar com uma ou mais telas, como Recepção ou Sala dos professores. Troque a cena do ambiente e todas as telas dele mudam juntas.</p>
+    ${ambs.length?`<div style="overflow-x:auto"><table><thead><tr><th>Ambiente</th><th>Tipo</th><th>Cena</th><th>Telas</th><th></th></tr></thead><tbody>
+    ${ambs.map(([id,a])=>{const n=devs.filter(([c,d])=>d.amb===id).length;return `<tr><td><input value="${esc(a.name)}" onchange="A.ambSet('${id}','name',this.value)" style="min-height:40px;font-weight:600" aria-label="Nome do ambiente"></td>
+      <td><select onchange="A.ambSet('${id}','kind',this.value)">${kOpts(a.kind)}</select></td>
+      <td><select onchange="A.ambSet('${id}','scene',this.value)">${scOpts(a.scene)}</select></td>
+      <td class="note">${n} tela${n===1?'':'s'}${n?` · ${devs.filter(([c,d])=>d.amb===id&&online(d)).length} online`:''}</td>
+      <td><button class="btn dang sm" onclick="A.ambDel('${id}')">Excluir</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nenhum ambiente ainda.</div>'}
+    <div class="row" style="margin-top:14px"><input id="an" class="grow" placeholder="Novo ambiente (ex.: Corredor do 2º andar)">
+      <select id="ak" style="max-width:150px">${kOpts('publica')}</select><select id="as" style="max-width:220px">${scOpts(Object.keys(D.scenes)[0])}</select>
+      <button class="btn" onclick="A.ambNew()">Criar ambiente</button></div>
     <p class="note" style="margin:8px 0 0"><b>Pública</b>: recepção, corredor, vitrine. <b>Interna</b>: sala dos professores, copa. Aniversariantes só aparecem nas internas.</p>
   </div>
+  <div class="card"><h2>Conectar nova tela</h2><p class="note">Abra <b>${esc(TV_URL.replace(/^https?:\/\//,''))}</b> no navegador da TV e digite o código que aparecer.</p>
+    <div class="row"><input id="pc" class="code" placeholder="Código" maxlength="6" style="max-width:160px;text-transform:uppercase"><input id="pn" class="grow" placeholder="Nome da tela (ex.: TV da entrada)">
+      <select id="pa" style="max-width:240px" onchange="$('#px').style.display=this.value?'none':'flex'">${amOpts(ambs[0]?.[0]||'')}</select></div>
+    <div class="row" id="px" style="margin-top:10px;display:${ambs.length?'none':'flex'}"><select id="pk" style="max-width:150px">${kOpts('publica')}</select><select id="ps" style="max-width:240px">${scOpts(Object.keys(D.scenes)[0])}</select><span class="note grow">Sem ambiente, a tela tem tipo e cena próprios.</span></div>
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="A.pair()">Conectar</button></div>
+  </div>
   <div class="card"><h2>Telas (${devs.length})</h2>
-    ${devs.length?`<div style="overflow-x:auto"><table><thead><tr><th>Tela</th><th>Tipo</th><th>Cena</th><th class="hide-m">Última atividade</th><th></th></tr></thead><tbody>
-    ${devs.map(([c,d])=>`<tr><td><span class="dot ${online(d)?'ok':''}"></span><b>${esc(d.name||'Sem nome')}</b><div class="note code">${c}</div></td>
-      <td><select onchange="A.devSet('${c}','kind',this.value)"><option value="publica" ${d.kind!=='interna'?'selected':''}>Pública</option><option value="interna" ${d.kind==='interna'?'selected':''}>Interna</option></select></td>
-      <td><select onchange="A.devSet('${c}','scene',this.value)">${scOpts(d.scene)}</select></td>
-      <td class="hide-m note">${online(d)?'online':ago(d.seen)}</td>
-      <td><button class="btn dang sm" onclick="A.unpair('${c}')">Desconectar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma tela conectada ainda.</div>'}
+    ${devs.length?`<div style="overflow-x:auto"><table><thead><tr><th>Tela</th><th>Ambiente</th><th>Tipo</th><th>Cena</th><th class="hide-m">Última atividade</th><th></th></tr></thead><tbody>
+    ${groups.map(([id])=>devs.filter(([c,d])=>(D.amb[d.amb]?d.amb:'')===id).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(row).join('')).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma tela conectada ainda.</div>'}
     <p class="note" style="margin:10px 0 0">Ao trocar a cena, a TV muda em poucos segundos. Ponto verde: a tela deu sinal nos últimos 2 minutos.</p>
   </div>`;
 };
@@ -402,7 +422,7 @@ const A={
   rm(n){E.items.splice(n,1);render()},
   async saveScene(quiet){const s=JSON.parse(JSON.stringify(E));s.items=s.items.map(i=>i.dur==null||isNaN(i.dur)?{m:i.m}:{m:i.m,dur:i.dur});
     D.scenes[eid]=s;if(await save('scenes/'+eid,s,quiet?false:undefined)){if(view==='cenas'&&E)refreshPrev();if(quiet)toast('Salvo.')}},
-  async delScene(){const n=Object.values(D.devices).filter(d=>d.paired&&d.scene===eid).length;if(!confirm(n?`${n} tela(s) tocam esta cena e ficarão sem conteúdo. Excluir mesmo assim?`:'Excluir esta cena?'))return;
+  async delScene(){const n=Object.values(D.devices).filter(d=>d.paired&&eff(d).scene===eid).length;if(!confirm(n?`${n} tela(s) tocam esta cena e ficarão sem conteúdo. Excluir mesmo assim?`:'Excluir esta cena?'))return;
     delete D.scenes[eid];await save('scenes/'+eid,null,'Cena excluída.');E=null;render()},
   async bphoto(n,inp){const f=inp.files[0];if(!f)return;HLE.bdays[n].photo=await square(f,200);render()},
   async evimg(n,inp){const f=inp.files[0];if(!f)return;toast('Enviando foto...');HLE.events[n].img=await storeBlob(await resize(f,960,.78));render()},
@@ -412,11 +432,22 @@ const A={
   async pair(){const c=$('#pc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){toast('O código tem 6 letras e números.');return}
     let d;try{d=await P('get','devices/'+c)}catch(e){toast('Sem conexão: '+e);return}
     if(!d){toast('Código não encontrado. Confira se a TV está mostrando a tela do código.');return}
-    const nd={...d,paired:true,name:$('#pn').value.trim()||'Tela '+c,scene:$('#ps').value||null,kind:$('#pk .on').dataset.v};if(!nd.scene)delete nd.scene;
+    const am=$('#pa').value,nd={...d,paired:true,name:$('#pn').value.trim()||'Tela '+c};
+    if(am)nd.amb=am;else{nd.kind=$('#pk').value;if($('#ps').value)nd.scene=$('#ps').value}
     D.devices[c]=nd;if(await save('devices/'+c,nd,'Tela conectada! Ela começa a tocar em poucos segundos.'))render()},
-  async devSet(c,k,v){const d=D.devices[c];if(v)d[k]=v;else delete d[k];await save('devices/'+c+'/'+k,v||null,k==='scene'?'Cena enviada para a tela.':'Salvo.')},
+  async ambNew(){const n=$('#an').value.trim();if(!n){toast('Dê um nome ao ambiente.');return}
+    const id=uid(),a={name:n,kind:$('#ak').value};if($('#as').value)a.scene=$('#as').value;D.amb[id]=a;if(await save('ambientes/'+id,a,'Ambiente criado.'))render()},
+  async ambSet(id,k,v){const a=D.amb[id];if(v)a[k]=v;else delete a[k];await save('ambientes/'+id+'/'+k,v||null,k==='scene'?'Cena enviada para todas as telas do ambiente.':'Salvo.');render()},
+  async ambDel(id){const a=D.amb[id],ds=Object.entries(D.devices).filter(([c,d])=>d.amb===id);
+    if(!confirm(ds.length?`Excluir "${a.name}"? As ${ds.length} tela(s) dele continuam com a mesma cena, agora sem ambiente.`:`Excluir "${a.name}"?`))return;
+    for(const [c,d] of ds){delete d.amb;d.kind=a.kind;if(a.scene)d.scene=a.scene;await P('set','devices/'+c,d)}
+    delete D.amb[id];await save('ambientes/'+id,null,'Ambiente excluído.');render()},
+  async devSet(c,k,v){const d=D.devices[c];
+    if(k==='amb'){const old=D.amb[d.amb];if(v)d.amb=v;else{delete d.amb;if(old){d.kind=old.kind;if(old.scene)d.scene=old.scene}}
+      await save('devices/'+c,d,v?'Tela movida para o ambiente.':'Tela sem ambiente: mantém a cena que tocava.');render();return}
+    if(v)d[k]=v;else delete d[k];await save('devices/'+c+'/'+k,v||null,k==='scene'?'Cena enviada para a tela.':'Salvo.')},
   async unpair(c){if(!confirm('Desconectar esta tela? Ela volta a mostrar um código.'))return;delete D.devices[c];await save('devices/'+c,null,'Tela desconectada.');render()},
-  async refreshDev(quiet){try{D.devices=(await P('get','devices'))||{};if(view==='dispositivos'||view==='inicio')render();if(!quiet)toast('Status atualizado.')}catch(e){}},
+  async refreshDev(quiet){try{D.devices=(await P('get','devices'))||{};D.amb=(await P('get','ambientes'))||{};if(view==='dispositivos'||view==='inicio')render();if(!quiet)toast('Status atualizado.')}catch(e){}},
   async logo(inp){const f=inp.files[0];if(!f)return;D.org.logo=await resize(f,240,.9,true);render()},
   swatch(){const o=D.org;$('#sw').style.background=gcss(grad(o));const p=$('#swp');p.style.background=o.brand;p.style.color=isDark(o.brand)?'#fff':'#0b0b0f'},
   async saveOrg(){if(await save('org',D.org))render()}

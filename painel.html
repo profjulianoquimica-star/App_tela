@@ -119,7 +119,7 @@ const TV_URL=location.href.replace(/[?#].*$/,'').replace(/painel\.html$/,'');
 const ORG0={name:'Colégio Exemplo',unit:'Unidade Centro',logo:'',brand:'#7c5cff',gmode:'auto',gc:['#e4dbff','#ffe1d6','#d9f3ea'],city:0};
 let D={org:{},media:{},scenes:{},hl:{},devices:{},amb:{}};
 const BL={};
-let view=(location.hash||'#inicio').slice(1),E=null,eid=null,HLE=null;
+let view=(location.hash||'#inicio').slice(1),E=null,eid=null,HLE=null,mtab='slides',EM=null,TF=null,bq='';
 
 /* ícones */
 const IC={
@@ -149,15 +149,18 @@ function square(file,z){return new Promise((res,rej)=>{const rd=new FileReader()
 async function storeBlob(dataUrl){const id=uid();await P('set','blobs/'+id,dataUrl);BL[id]=dataUrl;return 'b:'+id}
 async function loadBlobs(list){const need=[...new Set(list.filter(s=>s&&String(s).startsWith('b:')).map(s=>s.slice(2)))].filter(id=>!BL[id]);
   await Promise.all(need.map(async id=>{try{BL[id]=await P('get','blobs/'+id)}catch(e){}}))}
-const TYPE={img:'Imagem',vid:'Vídeo',yt:'YouTube',text:'Aviso'};
+const TYPE={img:'Imagem',vid:'Vídeo',yt:'YouTube',text:'Aviso',tick:'Aviso da faixa'};
+const isSlide=m=>m&&m.type!=='tick';
+const fdate=d=>d?d.split('-').reverse().slice(0,2).join('/'):'';
+function vtag(m){const t=ymd(new Date());if(m.until&&m.until<t)return '<span class="tag" style="background:#fdecea;color:#b42318">vencido</span>';if(m.from&&m.from>t)return `<span class="tag gr">a partir de ${fdate(m.from)}</span>`;if(m.until)return `<span class="tag gr">até ${fdate(m.until)}</span>`;return ''}
 function thumb(m){
   if(!m)return 'style="background:#f0f0f3"';
-  if(m.type==='img')return `style="background-image:url('${esc(src(m.url))}')"`;
+  if(m.type==='img'||(m.type==='text'&&m.img))return `style="background-image:url('${esc(src(m.type==='img'?m.url:m.img))}')"`;
   if(m.type==='yt')return `style="background-image:url('https://i.ytimg.com/vi/${esc(m.yt)}/mqdefault.jpg')"`;
   if(m.type==='vid')return 'style="background:#1b1b22;color:#fff"';
   return `style="background:${m.bg?esc(m.bg):'linear-gradient(135deg,#e4dbff,#ffe1d6 55%,#d9f3ea)'};color:${m.bg&&isDark(m.bg)?'#fff':'#0b0b0f'}"`;
 }
-function thumbTxt(m){if(!m)return '';if(m.type==='vid')return '▶ vídeo';if(m.type==='text')return esc(m.t||'Aviso');return ''}
+function thumbTxt(m){if(!m)return '';if(m.type==='text'&&m.img)return `<span style="background:rgba(0,0,0,.45);color:#fff;padding:2px 8px;border-radius:8px">${esc(m.t||'Aviso')}</span>`;if(m.type==='vid')return '▶ vídeo';if(m.type==='text')return esc(m.t||'Aviso');return ''}
 function isDark(hex){const h=hex.replace('#','');if(h.length<6)return false;const r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);return (r*299+g*587+b*114)/1000<140}
 function eff(d){const a=d&&d.amb&&D.amb[d.amb];return a?{scene:a.scene,kind:a.kind,amb:a}:{scene:d.scene,kind:d.kind,amb:null}}
 function online(d){return d&&d.seen&&Date.now()-d.seen<150000}
@@ -186,9 +189,10 @@ async function seed(){
     m4:{type:'text',name:'Aviso: Feira de Ciências',k:'Evento',t:'Feira de Ciências',d:'Sábado, das 9h às 13h, na quadra. Aberta às famílias.',bg:'#1d3a8a',dur:8},
     m5:{type:'img',name:'Imagem de exemplo 2',url:'f2.jpg',dur:8},
     m6:{type:'yt',name:'YouTube: Big Buck Bunny',yt:'aqz-KE-bpKQ',dur:0}};
-  const scenes={c1:{name:'Recepção',layout:'elevador',v:'auto',fit:'cover',sound:false,hl:true,items:['m1','m2','m3','m4','m5','m6'].map(m=>({m})),
-    msgs:'Reunião de pais na sexta, às 19h\nUniforme de inverno já disponível na secretaria\nTraga sua garrafinha: economize copos plásticos'}};
-  const hl={bdays:[{name:'Marina Costa',info:'Secretaria · quarta',photo:'f1.jpg'},{name:'Paulo Reis',info:'Física · sexta',photo:''}],
+  ['Reunião de pais na sexta, às 19h','Uniforme de inverno já disponível na secretaria','Traga sua garrafinha: economize copos plásticos'].forEach((t,i)=>media['t'+i]={type:'tick',name:t,t,dest:i===0,ord:i,scenes:{c1:true}});
+  const scenes={c1:{name:'Recepção',layout:'elevador',v:'auto',fit:'cover',sound:false,hl:true,items:['m1','m2','m3','m4','m5','m6'].map(m=>({m}))}};
+  const bd=n=>{const x=new Date();x.setDate(x.getDate()+n);return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')};
+  const hl={bmode:'semana',bslide:true,bdays:[{name:'Marina Costa',info:'Secretaria',birth:bd(0),photo:'f1.jpg'},{name:'Paulo Reis',info:'Física',birth:bd(2),photo:''},{name:'Lúcia Prado',info:'Coordenação',birth:bd(20),photo:'f2.jpg'}],
     events:[{k:'Próximo evento',title:'Formatura do 9º ano',info:'18 de dezembro, 19h · Auditório',img:'f2.jpg'}],
     agenda:[{date:d(4),title:'Feira de Ciências',info:'9h · Quadra'},{date:d(7),title:'Conselho de classe',info:'14h · Sala 3'},{date:d(10),title:'Formatura do 9º ano',info:'19h · Auditório'}]};
   await P('set','ambientes',{a1:{name:'Recepção',kind:'publica',scene:'c1'},a2:{name:'Sala dos professores',kind:'interna',scene:'c1'}});await P('set','org',ORG0);await P('set','media',media);await P('set','scenes',scenes);await P('set','hl',hl);await P('set','rev',Date.now());
@@ -197,7 +201,11 @@ async function load(){
   const [org,media,scenes,hl,devices,amb]=await Promise.all(['org','media','scenes','hl','devices','ambientes'].map(k=>P('get',k)));
   if(!org&&!media&&!scenes){await seed();return load()}
   D={org:{...ORG0,...(org||{})},media:media||{},scenes:scenes||{},hl:hl||{},devices:devices||{},amb:amb||{}};
-  await loadBlobs([...Object.values(D.media).map(m=>m.url),...arr(D.hl.events).map(e=>e.img)]);
+  let ord=Date.now();
+  for(const [sid,s] of Object.entries(D.scenes)){if(!s.msgs)continue;
+    for(const l of s.msgs.split('\n').map(x=>x.trim()).filter(Boolean)){const id=uid()+Math.random().toString(36).slice(2,4),m={type:'tick',name:l,t:l,ord:ord++,scenes:{[sid]:true}};D.media[id]=m;await P('set','media/'+id,m)}
+    delete s.msgs;await P('set','scenes/'+sid+'/msgs',null)}
+  await loadBlobs([...Object.values(D.media).flatMap(m=>[m.url,m.img]),...arr(D.hl.bdays).map(b=>b.photo),...arr(D.hl.events).map(e=>e.img)]);
 }
 
 /* navegação */
@@ -218,7 +226,7 @@ V.inicio=()=>{
   <div class="grid" style="margin-bottom:16px">
     <div class="stat"><b>${on}<span style="font-size:22px;color:var(--mut)"> / ${devs.length}</span></b><span>telas online agora</span></div>
     <div class="stat"><b>${Object.keys(D.scenes).length}</b><span>cenas</span></div>
-    <div class="stat"><b>${Object.keys(D.media).length}</b><span>mídias na biblioteca</span></div>
+    <div class="stat"><b>${Object.values(D.media).filter(isSlide).length}</b><span>mídias na biblioteca</span></div>
   </div>
   <div class="card"><h2>Colocar uma TV para tocar</h2>
     <ol style="margin:12px 0 0;padding-left:22px;line-height:1.9">
@@ -232,33 +240,75 @@ V.inicio=()=>{
 };
 
 /* MÍDIAS */
+const PRESETS=[['','Degradê'],['#1d3a8a','Azul'],['#0b0b0f','Preto'],['#b42318','Vermelho'],['#0f766e','Verde'],['#c2410c','Laranja'],['#5b21b6','Roxo'],['#be185d','Rosa'],['#f4f4f6','Claro']];
+const scList=()=>Object.entries(D.scenes);
+function sceneChecks(sel,fn){return `<div class="pills">${scList().map(([id,s])=>`<button class="pill ${sel[id]?'on':''}" onclick="${fn}('${id}')">${sel[id]?'✓ ':''}${esc(s.name)}</button>`).join('')||'<span class="note">Crie uma cena primeiro.</span>'}</div>`}
+function inScenes(id){const r={};scList().forEach(([sid,s])=>{if(arr(s.items).some(i=>i.m===id))r[sid]=true});return r}
 V.midias=()=>{
-  const used=id=>Object.values(D.scenes).filter(s=>arr(s.items).some(i=>i.m===id)).length;
-  const list=Object.entries(D.media).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
-  return `<div class="top"><div><h1>Mídias</h1><div class="sub">Sua biblioteca. Depois, monte as cenas com estes itens.</div></div></div>
-  <div class="two" style="margin-bottom:16px">
-    <div class="card" style="margin:0"><h2>Adicionar link</h2><p class="note">YouTube, imagem da internet ou vídeo .mp4.</p>
+  const used=id=>Object.keys(inScenes(id)).length;
+  const slides=Object.entries(D.media).filter(([i,m])=>isSlide(m)).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+  const ticks=Object.entries(D.media).filter(([i,m])=>m.type==='tick').sort((a,b)=>(a[1].ord||0)-(b[1].ord||0));
+  const tabs=`<div class="pills" style="margin-bottom:16px"><button class="pill ${mtab==='slides'?'on':''}" onclick="mtab='slides';EM=null;TF=null;render()">Slides (${slides.length})</button><button class="pill ${mtab==='faixa'?'on':''}" onclick="mtab='faixa';EM=null;TF=null;render()">Avisos da faixa (${ticks.length})</button></div>`;
+  const head=`<div class="top"><div><h1>Mídias</h1><div class="sub">Sua biblioteca: slides da área principal e avisos da faixa. Em cada item, marque em quais cenas ele aparece.</div></div></div>`+tabs;
+  if(mtab==='faixa')return head+tickView(ticks);
+  if(EM)return head+editMedia();
+  if(!TF)TF={k:'',t:'',d:'',bg:'',img:'',from:'',until:'',dur:8,sc:{}};
+  return head+`<div class="two" style="margin-bottom:16px">
+    <div class="card" style="margin:0"><h2>Adicionar link ou arquivo</h2><p class="note">YouTube, imagem da internet ou vídeo .mp4.</p>
       <input id="mu" placeholder="Cole o link aqui">
       <input id="mn" placeholder="Nome na biblioteca (opcional)" style="margin-top:8px">
       <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addLink()">Adicionar à biblioteca</button>
       <label class="btn sec file">Enviar imagens<input type="file" accept="image/*" multiple onchange="A.upload(this)"></label></div>
       <p class="note" style="margin:10px 0 0">Imagens enviadas são reduzidas para caber na TV. Envio de arquivo de vídeo fica para a versão com armazenamento: por enquanto, use YouTube ou um link .mp4.</p>
     </div>
-    <div class="card" style="margin:0"><h2>Novo aviso de texto</h2><p class="note">Vira um slide grande, sem precisar de arte.</p>
-      <input id="tk" placeholder="Chamada curta (ex.: Evento)">
-      <input id="tt" placeholder="Título (ex.: Feira de Ciências)" style="margin-top:8px">
-      <textarea id="td" rows="2" placeholder="Texto (ex.: Sábado, das 9h às 13h, na quadra)" style="margin-top:8px"></textarea>
-      <div class="row" style="margin-top:10px"><span class="note grow">Fundo</span>
-        <div class="pills" id="tbg">${[['','Degradê da marca'],['#1d3a8a','Azul'],['#0b0b0f','Preto'],['#b42318','Vermelho']].map(([v,t],i)=>`<button class="pill ${i===0?'on':''}" data-v="${v}" onclick="A.pickBg(this)">${t}</button>`).join('')}</div></div>
-      <button class="btn" style="margin-top:12px" onclick="A.addText()">Criar aviso</button>
-    </div>
+    ${textForm('Novo aviso de texto','Criar aviso')}
   </div>
-  <div class="grid">${list.map(([id,m])=>`<div class="m"><div class="th" ${thumb(m)}>${thumbTxt(m)}</div><div class="b">
-     <div><span class="tag">${TYPE[m.type]||m.type}</span> ${used(id)?`<span class="tag gr">em ${used(id)} cena${used(id)>1?'s':''}</span>`:''}</div>
+  <div class="grid">${slides.map(([id,m])=>`<div class="m"><div class="th" ${thumb(m)}>${thumbTxt(m)}</div><div class="b">
+     <div><span class="tag">${TYPE[m.type]||m.type}</span> ${used(id)?`<span class="tag gr">em ${used(id)} cena${used(id)>1?'s':''}</span>`:'<span class="tag gr">em nenhuma cena</span>'} ${vtag(m)}</div>
      <b>${esc(m.name)}</b>
-     <div class="row" style="margin-top:auto"><span class="note" style="flex:1">${m.type==='vid'||m.type==='yt'?(m.dur?m.dur+' s':'duração do vídeo'):(m.dur||8)+' s'}</span><button class="btn dang sm" onclick="A.delMedia('${id}')">Excluir</button></div>
+     <div class="row" style="margin-top:auto"><span class="note" style="flex:1">${m.type==='vid'||m.type==='yt'?(m.dur?m.dur+' s':'duração do vídeo'):(m.dur||8)+' s'}</span><button class="btn sec sm" onclick="A.editM('${id}')">Editar</button><button class="btn dang sm ic" onclick="A.delMedia('${id}')" aria-label="Excluir">×</button></div>
    </div></div>`).join('')||'<div class="empty">Nenhuma mídia ainda.</div>'}</div>`;
 };
+function textForm(title,btn){const f=TF;return `<div class="card" style="margin:0"><h2>${title}</h2><p class="note">Vira um slide grande, sem precisar de arte. Títulos longos diminuem sozinhos.</p>
+      <input placeholder="Chamada curta (ex.: Evento)" value="${esc(f.k)}" oninput="TF.k=this.value">
+      <input placeholder="Título (ex.: Feira de Ciências)" value="${esc(f.t)}" oninput="TF.t=this.value" style="margin-top:8px">
+      <textarea rows="3" placeholder="Texto (ex.: Sábado, das 9h às 13h, na quadra)" oninput="TF.d=this.value" style="margin-top:8px">${esc(f.d)}</textarea>
+      <label class="f">Fundo</label>
+      <div class="pills">${PRESETS.map(([v,t])=>`<button class="pill ${!f.img&&f.bg===v?'on':''}" onclick="TF.bg='${v}';TF.img='';render()" style="padding-left:8px"><span style="display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-5px;margin-right:6px;border:1px solid #ddd;background:${v||'linear-gradient(135deg,#e4dbff,#ffe1d6,#d9f3ea)'}"></span>${t}</button>`).join('')}
+        <label class="pill ${!f.img&&f.bg&&!PRESETS.some(x=>x[0]===f.bg)?'on':''}" style="display:inline-flex;align-items:center;gap:6px">Outra cor <input type="color" value="${esc(f.bg||'#1d3a8a')}" onchange="TF.bg=this.value;TF.img='';render()" style="width:32px;min-height:28px;padding:0;border:0"></label>
+        <label class="pill file ${f.img?'on':''}" style="display:inline-flex;align-items:center">${f.img?'✓ Imagem de fundo':'Imagem de fundo'}<input type="file" accept="image/*" onchange="A.tfImg(this)"></label></div>
+      <div class="th" style="height:120px;border-radius:16px;margin-top:10px;justify-content:flex-start;align-items:flex-end;padding:14px;text-align:left;${f.img?`background-image:linear-gradient(180deg,rgba(0,0,0,.05) 25%,rgba(0,0,0,.72)),url('${esc(src(f.img))}');color:#fff`:`background:${f.bg||'linear-gradient(135deg,#e4dbff,#ffe1d6 55%,#d9f3ea)'};color:${f.bg&&isDark(f.bg)?'#fff':'#0b0b0f'}`}"><div><div style="font-size:12px;opacity:.85">${esc(f.k)||'Chamada'}</div><div style="font-size:22px;letter-spacing:-.03em">${esc(f.t)||'Título do aviso'}</div></div></div>
+      <div class="row" style="margin-top:6px"><div class="grow"><label class="f">Mostrar a partir de</label><input type="date" value="${esc(f.from)}" onchange="TF.from=this.value"></div><div class="grow"><label class="f">Até (some sozinho depois)</label><input type="date" value="${esc(f.until)}" onchange="TF.until=this.value"></div><div style="width:110px"><label class="f">Segundos</label><input type="number" min="3" value="${esc(f.dur)}" onchange="TF.dur=+this.value"></div></div>
+      ${f.id?'':`<label class="f">Aparece nas cenas</label>${sceneChecks(f.sc,'A.tfSc')}`}
+      <div class="row" style="margin-top:14px"><button class="btn" onclick="A.saveText()">${btn}</button>${f.id?'<button class="btn sec" onclick="A.cancelEdit()">Cancelar</button>':''}</div>
+    </div>`}
+function editMedia(){const m=D.media[EM];if(!m){EM=null;return ''}
+  const sc=inScenes(EM);
+  return `<div class="two" style="margin-bottom:16px">${m.type==='text'?textForm('Editar aviso','Salvar aviso'):`<div class="card" style="margin:0"><h2>Editar mídia</h2>
+    <div class="th" style="height:160px;border-radius:16px;margin:8px 0" ${thumb(m)}>${thumbTxt(m)}</div>
+    <label class="f">Nome</label><input value="${esc(m.name)}" oninput="TF.name=this.value">
+    <div class="row"><div class="grow"><label class="f">Mostrar a partir de</label><input type="date" value="${esc(TF.from)}" onchange="TF.from=this.value"></div><div class="grow"><label class="f">Até</label><input type="date" value="${esc(TF.until)}" onchange="TF.until=this.value"></div>
+      <div style="width:120px"><label class="f">Segundos</label><input type="number" min="0" value="${esc(TF.dur)}" onchange="TF.dur=+this.value"></div></div>
+    <p class="note">${m.type==='vid'||m.type==='yt'?'Em vídeo, 0 segundos usa a duração do vídeo. ':''}Fora do prazo, o item é pulado sozinho nas telas.</p>
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="A.saveM()">Salvar</button><button class="btn sec" onclick="A.cancelEdit()">Cancelar</button></div></div>`}
+    <div class="card" style="margin:0"><h2>Aparece nas cenas</h2><p class="note">Toque para incluir ou tirar. Ao incluir, o item entra no fim da sequência da cena.</p>${sceneChecks(sc,'A.togScene')}</div></div>`}
+function tickView(ticks){
+  const t=ymd(new Date());
+  return `<div class="card"><h2>Novo aviso da faixa</h2><p class="note">Frases curtas que passam na faixa de baixo. Marque as cenas e, se quiser, até quando aparece.</p>
+    <textarea id="nt" rows="2" placeholder="Ex.: Reunião de pais na sexta, às 19h"></textarea>
+    <div class="row" style="margin-top:4px"><div class="grow"><label class="f">Até (opcional)</label><input type="date" id="nu"></div><div class="grow"><label class="f">Destaque</label><div class="pills"><button class="pill" id="nd" onclick="this.classList.toggle('on')">Em destaque, na cor da marca</button></div></div></div>
+    <label class="f">Aparece nas cenas</label><div class="pills" id="ns">${scList().map(([id,s])=>`<button class="pill on" data-id="${id}" onclick="this.classList.toggle('on')">${esc(s.name)}</button>`).join('')}</div>
+    <p class="note" style="margin:6px 0 0">Dica: cole várias linhas para criar vários avisos de uma vez.</p>
+    <button class="btn" style="margin-top:12px" onclick="A.addTicks()">Adicionar à faixa</button></div>
+  <div class="card"><h2>Avisos (${ticks.length})</h2><p class="note">Em cada aviso, toque nas cenas para ligar ou desligar. A ordem é a da faixa.</p>
+    ${ticks.map(([id,m],n)=>`<div class="it" style="flex-wrap:wrap;${m.until&&m.until<t?'opacity:.55':''}">
+      <div style="flex:1;min-width:240px"><input value="${esc(m.t)}" onchange="A.tickSet('${id}','t',this.value)" style="font-weight:${m.dest?600:400}" aria-label="Texto do aviso">
+        <div class="pills" style="margin-top:8px">${scList().map(([sid,s])=>`<button class="pill ${m.scenes&&m.scenes[sid]?'on':''}" style="min-height:34px;font-size:14px" onclick="A.tickSc('${id}','${sid}')">${m.scenes&&m.scenes[sid]?'✓ ':''}${esc(s.name)}</button>`).join('')}</div></div>
+      <div style="display:grid;gap:6px;width:170px"><input type="date" value="${esc(m.until)}" onchange="A.tickSet('${id}','until',this.value)" title="Até" aria-label="Até">${vtag(m)||'<span class="note">sem prazo</span>'}</div>
+      <div style="display:grid;gap:6px"><button class="btn sec sm" onclick="A.tickSet('${id}','dest',${!m.dest})">${m.dest?'★ Destaque':'☆ Destacar'}</button>
+        <div class="row" style="gap:6px"><button class="btn sec ic" onclick="A.tickMv('${id}',-1)" ${n?'':'disabled'} aria-label="Subir">↑</button><button class="btn sec ic" onclick="A.tickMv('${id}',1)" ${n<ticks.length-1?'':'disabled'} aria-label="Descer">↓</button><button class="btn dang ic" onclick="A.delMedia('${id}')" aria-label="Excluir">×</button></div></div>
+    </div>`).join('')||'<div class="empty">Nenhum aviso ainda.</div>'}
+  </div>`}
 
 /* CENAS */
 V.cenas=()=>{
@@ -287,7 +337,7 @@ function sceneEditor(){
           <button class="btn sec ic" onclick="A.mv(${n},1)" ${n<it.length-1?'':'disabled'} aria-label="Descer">↓</button>
           <button class="btn dang ic" onclick="A.rm(${n})" aria-label="Remover">×</button></div>`}).join('')||'<div class="empty">Toque nas mídias abaixo para adicionar.</div>'}
         <label class="f">Adicionar da biblioteca</label>
-        <div class="chips">${Object.entries(D.media).map(([id,m])=>`<button class="chip" onclick="A.addItem('${id}')"><div class="th" ${thumb(m)}>${m.type==='vid'?'▶':''}</div><span>${esc(m.name)}</span></button>`).join('')}</div>
+        <div class="chips">${Object.entries(D.media).filter(([i,m])=>isSlide(m)).map(([id,m])=>`<button class="chip" onclick="A.addItem('${id}')"><div class="th" ${thumb(m)}>${m.type==='vid'?'▶':''}</div><span>${esc(m.name)}</span></button>`).join('')}</div>
         <p class="note"><a href="#midias" onclick="A.saveScene(true).then(()=>go('midias'));return false">Ir para Mídias</a> para enviar algo novo.</p>
       </div>
       <div class="card"><h2>Layout da tela</h2><p class="note">Vale para todas as telas que tocam esta cena.</p>
@@ -298,8 +348,8 @@ function sceneEditor(){
         <label class="f">Som dos vídeos</label>${pills('sound',[['false','Mudo'],['true','Com som']])}
         ${E.layout==='elevador'?`<label class="f">Cartão de destaques</label>${pills('hl',[['true','Mostrar'],['false','Esconder']])}<p class="note">O conteúdo dos destaques fica em <a href="#destaques" onclick="A.saveScene(true).then(()=>go('destaques'));return false">Destaques</a>.</p>`:''}
       </div>
-      ${E.layout!=='cheia'?`<div class="card"><h2>Avisos da faixa</h2><p class="note">Um por linha. O primeiro aparece em destaque, na cor da marca. Deixe vazio para esconder a faixa.</p>
-        <textarea rows="5" oninput="E.msgs=this.value">${esc(E.msgs)}</textarea></div>`:''}
+      ${E.layout!=='cheia'?`<div class="card"><h2>Avisos da faixa</h2><p class="note">Toque para ligar ou desligar nesta cena. Sem nenhum ligado, a faixa some. Os avisos são criados em <a href="#midias" onclick="mtab='faixa';A.saveScene(true).then(()=>go('midias'));return false">Mídias › Avisos da faixa</a>.</p>
+        <div class="pills">${Object.entries(D.media).filter(([i,m])=>m.type==='tick').sort((a,b)=>(a[1].ord||0)-(b[1].ord||0)).map(([i,m])=>`<button class="pill ${m.scenes&&m.scenes[eid]?'on':''}" onclick="A.tickSc('${i}',eid)" style="text-align:left">${m.scenes&&m.scenes[eid]?'✓ ':''}${esc(m.t)}</button>`).join('')||'<span class="note">Nenhum aviso criado ainda.</span>'}</div></div>`:''}
     </div>
     <div class="sticky"><div class="card"><div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Pré-visualização</h2><button class="btn sec sm" onclick="A.saveScene(true)">Atualizar</button></div>
       <div class="prev ${E.v==='v'?'v':''}" id="prevbox"></div>
@@ -309,17 +359,32 @@ function sceneEditor(){
 function refreshPrev(){const b=$('#prevbox');if(!b||!eid)return;b.innerHTML=`<iframe src="${esc(TV_URL)}index.html?cena=${eid}&t=${Date.now()}" title="Pré-visualização" allow="autoplay"></iframe>`}
 
 /* DESTAQUES */
+function nextBd(b){const m=String(b.birth||'').match(/^(\d{1,2})\/(\d{1,2})$/);if(!m)return 9999;const n=new Date();n.setHours(0,0,0,0);let d=new Date(n.getFullYear(),+m[2]-1,+m[1]);if(d<n)d.setFullYear(d.getFullYear()+1);return Math.round((d-n)/864e5)}
+function bdaySection(H){
+  const rows=H.bdays.map((p,n)=>({p,n,d:nextBd(p)})).filter(r=>!bq||(r.p.name+' '+(r.p.info||'')).toLowerCase().includes(bq.toLowerCase())).sort((a,b)=>a.d-b.d);
+  const when=d=>d===0?'<span class="tag">hoje</span>':d<=7?`<span class="tag gr">em ${d} dia${d>1?'s':''}</span>`:d===9999?'<span class="tag" style="background:#fdecea;color:#b42318">sem data</span>':'';
+  return `<div class="card"><h2>Aniversariantes</h2><p class="note">Cadastre todos os colaboradores uma vez, com o dia e o mês do aniversário. A tela mostra sozinha quem faz aniversário no período escolhido. Só aparecem nas telas <b>Internas</b>.</p>
+    <div class="row" style="align-items:flex-start;gap:24px"><div><label class="f" style="margin-top:0">Mostrar no cartão</label><div class="pills">${[['dia','Só os de hoje'],['semana','Os da semana'],['mes','Os do mês']].map(([v,t])=>`<button class="pill ${H.bmode===v?'on':''}" onclick="HLE.bmode='${v}';render()">${t}</button>`).join('')}</div></div>
+      <div><label class="f" style="margin-top:0">No dia do aniversário</label><div class="pills"><button class="pill ${H.bslide?'on':''}" onclick="HLE.bslide=!HLE.bslide;render()">${H.bslide?'✓ ':''}Slide grande de "Parabéns!" na área principal</button></div></div></div>
+    <div class="row" style="margin:16px 0 10px"><input class="grow" placeholder="Buscar por nome ou setor" value="${esc(bq)}" oninput="bq=this.value;clearTimeout(window._bq);window._bq=setTimeout(()=>{render();const e=document.querySelector('#bqi');if(e){e.focus();e.setSelectionRange(99,99)}},300)" id="bqi">
+      <button class="btn sec" onclick="HLE.bdays.unshift({name:'',info:'',birth:'',photo:''});bq='';render()">+ Colaborador</button></div>
+    ${rows.map(({p,n,d})=>`<div class="it" style="flex-wrap:wrap"><label class="file av" style="${p.photo?`background-image:url('${esc(src(p.photo))}')`:''};cursor:pointer" title="Foto">${p.photo?'':'+'}<input type="file" accept="image/*" onchange="A.bphoto(${n},this)"></label>
+      <input value="${esc(p.name)}" placeholder="Nome" oninput="HLE.bdays[${n}].name=this.value" style="flex:2;min-width:150px">
+      <input value="${esc(p.birth)}" placeholder="dd/mm" maxlength="5" inputmode="numeric" oninput="A.bdate(this,${n})" onchange="render()" style="width:92px;flex:none" aria-label="Aniversário (dia/mês)">
+      <input value="${esc(p.info)}" placeholder="Setor ou cargo" oninput="HLE.bdays[${n}].info=this.value" style="flex:1;min-width:120px">
+      <span style="width:84px">${when(d)}</span>
+      <button class="btn dang ic" onclick="HLE.bdays.splice(${n},1);render()" aria-label="Remover">×</button></div>`).join('')||'<div class="empty">Ninguém cadastrado.</div>'}
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Colar uma lista de colaboradores</summary>
+      <p class="note">Uma pessoa por linha: <b>Nome; dd/mm; Setor</b>. Pode copiar direto de uma planilha com essas três colunas.</p>
+      <textarea id="bpaste" rows="5" placeholder="Ana Souza; 14/03; Secretaria&#10;Carlos Lima; 02/11; Matemática"></textarea>
+      <button class="btn sec" style="margin-top:8px" onclick="A.bpaste()">Adicionar à lista</button></details>
+  </div>`}
+
 V.destaques=()=>{
-  if(!HLE)HLE={bdays:arr(D.hl.bdays),events:arr(D.hl.events),agenda:arr(D.hl.agenda)};
+  if(!HLE)HLE={bmode:D.hl.bmode||'semana',bslide:D.hl.bslide!==false,bdays:arr(D.hl.bdays).map(b=>({...b})),events:arr(D.hl.events),agenda:arr(D.hl.agenda)};
   const H=HLE,today=ymd(new Date());
   return `<div class="top"><div><h1>Destaques</h1><div class="sub">O cartão da coluna lateral no layout Elevador. Troca a cada 15 s, com até 2 itens por cartão.</div></div><button class="btn" onclick="A.saveHl()">Salvar e enviar</button></div>
-  <div class="card"><h2>Aniversariantes</h2><p class="note">Só colaboradores. Aparecem apenas nas telas marcadas como <b>Interna</b> em Dispositivos.</p>
-    ${H.bdays.map((p,n)=>`<div class="it"><label class="file av" style="${p.photo?`background-image:url('${esc(src(p.photo))}')`:''};cursor:pointer" title="Trocar foto">${p.photo?'':'+'}<input type="file" accept="image/*" onchange="A.bphoto(${n},this)"></label>
-      <input class="grow" value="${esc(p.name)}" placeholder="Nome" oninput="HLE.bdays[${n}].name=this.value" style="flex:1">
-      <input value="${esc(p.info)}" placeholder="Setor · dia" oninput="HLE.bdays[${n}].info=this.value" style="flex:1">
-      <button class="btn dang ic" onclick="HLE.bdays.splice(${n},1);render()" aria-label="Remover">×</button></div>`).join('')}
-    <button class="btn sec" onclick="HLE.bdays.push({name:'',info:'',photo:''});render()">+ Aniversariante</button>
-  </div>
+  ${bdaySection(H)}
   <div class="card"><h2>Eventos</h2><p class="note">Um cartão por evento, com foto em cima e texto embaixo. Aparece em todas as telas.</p>
     ${H.events.map((e,n)=>`<div class="it" style="align-items:flex-start"><label class="file th" style="width:120px;height:76px;cursor:pointer;${e.img?`background-image:url('${esc(src(e.img))}')`:''}">${e.img?'':'+ foto'}<input type="file" accept="image/*" onchange="A.evimg(${n},this)"></label>
       <div style="flex:1;display:grid;gap:8px"><input value="${esc(e.k)}" placeholder="Chamada (ex.: Próximo evento)" oninput="HLE.events[${n}].k=this.value"><input value="${esc(e.title)}" placeholder="Título" oninput="HLE.events[${n}].title=this.value"><input value="${esc(e.info)}" placeholder="Data, hora e local" oninput="HLE.events[${n}].info=this.value"></div>
@@ -400,6 +465,30 @@ V.identidade=()=>{
 
 /* ações */
 const A={
+  tfImg:async function(inp){const f=inp.files[0];if(!f)return;toast('Enviando imagem...');TF.img=await storeBlob(await resize(f,1280,.78));render()},
+  tfSc(id){TF.sc[id]=!TF.sc[id];render()},
+  async saveText(){const f=TF;if(!f.t.trim()){toast('Escreva pelo menos o título.');return}
+    const id=f.id||uid(),old=D.media[id]||{},m={...old,type:'text',name:'Aviso: '+f.t.trim(),k:f.k.trim(),t:f.t.trim(),d:f.d.trim(),bg:f.bg||'',img:f.img||'',dur:+f.dur||8};
+    ['from','until'].forEach(k=>{if(f[k])m[k]=f[k];else delete m[k]});if(!m.img)delete m.img;
+    D.media[id]=m;await P('set','media/'+id,m);
+    if(!f.id)for(const sid of Object.keys(f.sc).filter(k=>f.sc[k])){const s=D.scenes[sid];s.items=arr(s.items);s.items.push({m:id});await P('set','scenes/'+sid,s)}
+    TF=null;EM=null;await save('rev',Date.now(),f.id?'Aviso salvo.':'Aviso criado.');render()},
+  editM(id){const m=D.media[id];EM=id;TF={id,name:m.name,k:m.k||'',t:m.t||'',d:m.d||'',bg:m.bg||'',img:m.img||'',from:m.from||'',until:m.until||'',dur:m.dur??8,sc:{}};render();scrollTo(0,0)},
+  cancelEdit(){EM=null;TF=null;render()},
+  async saveM(){const m={...D.media[EM]};if(TF.name&&TF.name.trim())m.name=TF.name.trim();m.dur=+TF.dur||0;['from','until'].forEach(k=>{if(TF[k])m[k]=TF[k];else delete m[k]});
+    D.media[EM]=m;await save('media/'+EM,m,'Mídia salva.');EM=null;TF=null;render()},
+  async togScene(sid){const s=D.scenes[sid];s.items=arr(s.items);const has=s.items.some(i=>i.m===EM);
+    s.items=has?s.items.filter(i=>i.m!==EM):[...s.items,{m:EM}];await save('scenes/'+sid,s,has?'Tirado da cena '+s.name+'.':'Incluído no fim da cena '+s.name+'.');render()},
+  async addTicks(){const lines=$('#nt').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length){toast('Escreva o aviso.');return}
+    const sc={};document.querySelectorAll('#ns .on').forEach(b=>sc[b.dataset.id]=true);const until=$('#nu').value,dest=$('#nd').classList.contains('on');
+    let ord=Math.max(0,...Object.values(D.media).filter(m=>m.type==='tick').map(m=>m.ord||0))+1;
+    for(const t of lines){const id=uid()+Math.random().toString(36).slice(2,4),m={type:'tick',name:t,t,ord:ord++,scenes:sc};if(until)m.until=until;if(dest)m.dest=true;D.media[id]=m;await P('set','media/'+id,m)}
+    await save('rev',Date.now(),lines.length>1?lines.length+' avisos adicionados.':'Aviso adicionado.');render()},
+  async tickSet(id,k,v){const m=D.media[id];if(v===''||v===false)delete m[k];else m[k]=v;if(k==='t')m.name=v;await save('media/'+id,m,'Salvo.');render()},
+  async tickSc(id,sid){const m=D.media[id];m.scenes={...(m.scenes||{})};if(m.scenes[sid])delete m.scenes[sid];else m.scenes[sid]=true;await save('media/'+id,m,m.scenes[sid]?'Ligado nesta cena.':'Desligado nesta cena.');render()},
+  async tickMv(id,d){const L=Object.entries(D.media).filter(([i,m])=>m.type==='tick').sort((a,b)=>(a[1].ord||0)-(b[1].ord||0));const n=L.findIndex(x=>x[0]===id),o=L[n+d];if(!o)return;
+    const a=D.media[id],b=D.media[o[0]];L.forEach(([i,m],k)=>m.ord=k);const t=a.ord;a.ord=b.ord;b.ord=t;
+    for(const [i,m] of L)await P('set','media/'+i+'/ord',m.ord);await save('rev',Date.now(),false);render()},
   async addLink(){const u=$('#mu').value,m=parseUrl(u);if(!m){toast('Link não reconhecido. Ele precisa começar com http.');return}
     if($('#mn').value.trim())m.name=$('#mn').value.trim();const id=uid();D.media[id]=m;if(await save('media/'+id,m,'Adicionado à biblioteca.'))render()},
   async upload(inp){const fs=[...inp.files];if(!fs.length)return;toast('Enviando '+fs.length+' imagem(ns)...');
@@ -411,8 +500,8 @@ const A={
   async delMedia(id){const sc=Object.entries(D.scenes).filter(([k,s])=>arr(s.items).some(i=>i.m===id));
     if(!confirm(sc.length?`Esta mídia está em ${sc.length} cena(s). Excluir e tirar das cenas?`:'Excluir esta mídia?'))return;
     for(const [k,s] of sc){s.items=arr(s.items).filter(i=>i.m!==id);await P('set','scenes/'+k,s)}
-    const m=D.media[id];delete D.media[id];await P('set','media/'+id,null);if(m&&String(m.url).startsWith('b:'))await P('set','blobs/'+m.url.slice(2),null);await save('rev',Date.now(),'Excluída.');render()},
-  newScene(){eid=uid();E={name:'Nova cena',layout:'elevador',v:'auto',fit:'cover',sound:false,hl:true,items:[],msgs:''};render()},
+    const m=D.media[id];delete D.media[id];await P('set','media/'+id,null);for(const r of [m&&m.url,m&&m.img])if(r&&String(r).startsWith('b:'))await P('set','blobs/'+r.slice(2),null);await save('rev',Date.now(),'Excluída.');render()},
+  newScene(){eid=uid();E={name:'Nova cena',layout:'elevador',v:'auto',fit:'cover',sound:false,hl:true,items:[]};render()},
   edit(id){eid=id;E=JSON.parse(JSON.stringify(D.scenes[id]));E.items=arr(E.items);render()},
   back(){E=null;render()},
   setE(k,v){E[k]=v==='true'?true:v==='false'?false:v;render()},
@@ -424,9 +513,14 @@ const A={
     D.scenes[eid]=s;if(await save('scenes/'+eid,s,quiet?false:undefined)){if(view==='cenas'&&E)refreshPrev();if(quiet)toast('Salvo.')}},
   async delScene(){const n=Object.values(D.devices).filter(d=>d.paired&&eff(d).scene===eid).length;if(!confirm(n?`${n} tela(s) tocam esta cena e ficarão sem conteúdo. Excluir mesmo assim?`:'Excluir esta cena?'))return;
     delete D.scenes[eid];await save('scenes/'+eid,null,'Cena excluída.');E=null;render()},
-  async bphoto(n,inp){const f=inp.files[0];if(!f)return;HLE.bdays[n].photo=await square(f,200);render()},
+  async bphoto(n,inp){const f=inp.files[0];if(!f)return;HLE.bdays[n].photo=await storeBlob(await square(f,200));render()},
+  bdate(el,n){let v=el.value.replace(/[^\d]/g,'').slice(0,4);if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);el.value=v;HLE.bdays[n].birth=v},
+  bpaste(){const t=$('#bpaste').value;let c=0,bad=0;t.split('\n').forEach(l=>{l=l.trim();if(!l)return;const f=l.split(/\t|;|,(?=\s*\d)/).map(x=>x.trim());
+    const m=(f[1]||'').match(/^(\d{1,2})[\/\-.](\d{1,2})/);if(!f[0]){bad++;return}
+    HLE.bdays.push({name:f[0],birth:m?String(+m[1]).padStart(2,'0')+'/'+String(+m[2]).padStart(2,'0'):'',info:f.slice(2).join(' ').trim(),photo:''});c++;if(!m)bad++});
+    render();toast(c+' pessoa(s) adicionada(s)'+(bad?', '+bad+' sem data válida':'')+'. Clique em Salvar e enviar.')},
   async evimg(n,inp){const f=inp.files[0];if(!f)return;toast('Enviando foto...');HLE.events[n].img=await storeBlob(await resize(f,960,.78));render()},
-  async saveHl(){const H={bdays:HLE.bdays.filter(p=>p.name.trim()),events:HLE.events.filter(e=>e.title.trim()),agenda:HLE.agenda.filter(a=>a.title.trim()&&a.date)};
+  async saveHl(){const H={bmode:HLE.bmode,bslide:HLE.bslide,bdays:HLE.bdays.filter(p=>p.name.trim()),events:HLE.events.filter(e=>e.title.trim()),agenda:HLE.agenda.filter(a=>a.title.trim()&&a.date)};
     D.hl=H;if(await save('hl',H)){HLE=null;render()}},
   pk(b){[...b.parentNode.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')},
   async pair(){const c=$('#pc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){toast('O código tem 6 letras e números.');return}

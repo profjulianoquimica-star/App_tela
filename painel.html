@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel das telas</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="db.js"></script>
+<style>
+:root{--bg:#f4f4f6;--ink:#0b0b0f;--mut:#5a5a66;--line:#e4e4ea;--acc:#5b3fd6;--accs:#efeaff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Inter Tight",Inter,system-ui,"Segoe UI",Roboto,sans-serif}
+.app{display:flex;min-height:100vh}
+nav{width:248px;flex:none;padding:24px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding:0 10px 26px}
+.brand i{width:40px;height:40px;border-radius:13px;background:#e4dbff center/cover;flex:none}
+.brand b{display:block;font-size:17px;letter-spacing:-.02em;line-height:1.15}.brand span{font-size:13px;color:var(--mut)}
+nav button{display:flex;width:100%;align-items:center;gap:12px;border:0;background:none;font:inherit;font-weight:500;padding:12px 14px;border-radius:16px;cursor:pointer;color:var(--mut);text-align:left;margin-bottom:2px}
+nav button svg{flex:none}
+nav button:hover{color:var(--ink)}
+nav button.on{background:#fff;color:var(--ink);font-weight:600}
+.mode{margin-top:auto;font-size:13px;color:var(--mut);padding:14px;background:#fff;border-radius:18px;line-height:1.4}
+.mode b{color:var(--ink)}
+.mode i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#f59f00}
+.mode.on i{background:#22a06b}
+main{flex:1;min-width:0;padding:32px 36px 96px;max-width:1160px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+h1{font-size:44px;letter-spacing:-.045em;font-weight:600;margin:0;line-height:1}
+.sub{color:var(--mut);margin-top:8px}
+h2{font-size:21px;letter-spacing:-.02em;margin:0 0 4px;font-weight:600}
+h2+.note{margin-bottom:14px}
+.card{background:#fff;border-radius:28px;padding:24px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.btn{border:0;border-radius:999px;background:var(--ink);color:#fff;font:inherit;font-weight:600;padding:0 22px;cursor:pointer;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:0 14px;min-height:36px;font-size:14px}
+.btn.dang{background:#fff;color:#b42318;border:1px solid #f3d0cd}
+.btn.ic{width:36px;min-height:36px;padding:0;font-size:16px}
+.btn:disabled{opacity:.4;cursor:default}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;color:var(--ink);width:100%;min-height:46px}
+textarea{resize:vertical}
+input[type=color]{padding:3px;width:56px;flex:none}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #c9bdff;outline-offset:1px}
+label.f{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>.grow{flex:1;min-width:160px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 16px;font:inherit;cursor:pointer;min-height:42px;color:var(--ink)}
+.pill.on{border:2px solid var(--ink);font-weight:600}
+.note{font-size:14px;color:var(--mut)}
+.m{background:#fff;border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
+.th{background:#e9e9ee center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--mut);font-weight:600;overflow:hidden;text-align:center}
+.m .th{height:128px;font-size:15px;padding:10px}
+.m .b{padding:12px 14px 14px;flex:1;display:flex;flex-direction:column;gap:6px}
+.m .b b{font-size:15px;line-height:1.25;word-break:break-word}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--accs);color:var(--acc)}
+.tag.gr{background:#f0f0f3;color:var(--mut)}
+.it{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:18px;margin-bottom:8px;background:#fff}
+.it .n{width:24px;text-align:center;font-weight:600;color:var(--mut);flex:none}
+.it .th{width:76px;height:46px;border-radius:12px;flex:none;font-size:11px}
+.it .nm{flex:1;min-width:0}.it .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.it .sec{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.it input[type=number]{width:60px;min-height:36px;padding:4px 8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:6px 12px 6px 6px;font:inherit;font-size:14px;cursor:pointer;max-width:260px}
+.chip .th{width:44px;height:30px;border-radius:8px;font-size:10px;flex:none}
+.chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td select{min-height:40px;padding:6px 10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:#c8c8d0}.dot.ok{background:#22a06b}
+.stat{background:#fff;border-radius:24px;padding:20px 22px}
+.stat b{display:block;font-size:44px;letter-spacing:-.04em;font-weight:600;line-height:1.05}
+.stat span{color:var(--mut);font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.prev{position:relative;width:100%;padding-top:56.25%;border-radius:22px;overflow:hidden;background:#e9e9ee}
+.prev.v{padding-top:177.7%;max-width:300px;margin:0 auto}
+.prev iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0}
+.sticky{position:sticky;top:20px}
+.sw{height:56px;border-radius:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:999px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+.toast.on{opacity:1}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.empty{border:2px dashed var(--line);border-radius:22px;padding:22px;text-align:center;color:var(--mut)}
+.av{width:44px;height:44px;border-radius:50%;background:#efeaff center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--acc)}
+.code::placeholder{font-family:inherit;letter-spacing:0;font-weight:400}
+.it .btn.ic{width:32px;min-height:32px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600;letter-spacing:.08em}
+@media(max-width:860px){
+  .app{display:block}
+  nav{width:auto;height:auto;flex-direction:row;overflow-x:auto;padding:10px 12px;gap:4px;z-index:9;background:var(--bg)}
+  nav .brand,.mode{display:none}
+  nav button{width:auto;white-space:nowrap;padding:10px 14px;margin:0}
+  main{padding:18px 16px 96px}
+  h1{font-size:32px}
+  .two{grid-template-columns:1fr}
+  .sticky{position:static}
+  .hide-m{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav id="nav"></nav>
+  <main id="v"></main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=(fn,...a)=>new Promise((res,rej)=>DB[fn](...a,(e,r)=>e?rej(e):res(r)));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const arr=a=>!a?[]:Array.isArray(a)?a.filter(x=>x!=null):Object.values(a);
+const CITIES=['São Paulo','Rio de Janeiro','Belo Horizonte','Curitiba','Porto Alegre','Brasília','Salvador','Recife','Fortaleza','Manaus'];
+const TV_URL=location.href.replace(/[?#].*$/,'').replace(/painel\.html$/,'');
+const ORG0={name:'Colégio Exemplo',unit:'Unidade Centro',logo:'',brand:'#7c5cff',gmode:'auto',gc:['#e4dbff','#ffe1d6','#d9f3ea'],city:0};
+let D={org:{},media:{},scenes:{},hl:{},devices:{}};
+const BL={};
+let view=(location.hash||'#inicio').slice(1),E=null,eid=null,HLE=null;
+
+/* ícones */
+const IC={
+ inicio:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+ midias:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+ cenas:'<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 17v4"/><path d="M10 9l4 2-4 2z"/>',
+ destaques:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+ dispositivos:'<rect x="2" y="4" width="14" height="10" rx="2"/><rect x="17" y="8" width="5" height="11" rx="1.5"/><path d="M6 18h6M9 14v4"/>',
+ identidade:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2 0-1.5-1.5-1.8-1.5-3s1-2 2.5-2H18a3 3 0 0 0 3-3c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>'
+};
+const svg=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const NAV=[['inicio','Início'],['midias','Mídias'],['cenas','Cenas'],['destaques','Destaques'],['dispositivos','Dispositivos'],['identidade','Identidade']];
+
+/* utilidades */
+function toast(t){const e=$('#toast');e.textContent=t;e.className='toast on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='toast',2600)}
+function src(s){if(!s)return '';s=String(s);return s.startsWith('b:')?(BL[s.slice(2)]||''):s}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+async function save(path,val,msg){
+  try{await P('set',path,val);await P('set','rev',Date.now());if(msg!==false)toast(msg||'Salvo. As telas atualizam em poucos segundos.');return true}
+  catch(e){toast('Não salvou: '+e);return false}
+}
+function resize(file,max,q,png){return new Promise((res,rej)=>{const rd=new FileReader();rd.onerror=rej;rd.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
+  let w=im.width,h=im.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL(png?'image/png':'image/jpeg',q))};im.src=rd.result};rd.readAsDataURL(file)})}
+function square(file,z){return new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=z;const k=Math.max(z/im.width,z/im.height);
+  c.getContext('2d').drawImage(im,(z-im.width*k)/2,(z-im.height*k)/2,im.width*k,im.height*k);res(c.toDataURL('image/jpeg',.82))};im.onerror=rej;im.src=rd.result};rd.readAsDataURL(file)})}
+async function storeBlob(dataUrl){const id=uid();await P('set','blobs/'+id,dataUrl);BL[id]=dataUrl;return 'b:'+id}
+async function loadBlobs(list){const need=[...new Set(list.filter(s=>s&&String(s).startsWith('b:')).map(s=>s.slice(2)))].filter(id=>!BL[id]);
+  await Promise.all(need.map(async id=>{try{BL[id]=await P('get','blobs/'+id)}catch(e){}}))}
+const TYPE={img:'Imagem',vid:'Vídeo',yt:'YouTube',text:'Aviso'};
+function thumb(m){
+  if(!m)return 'style="background:#f0f0f3"';
+  if(m.type==='img')return `style="background-image:url('${esc(src(m.url))}')"`;
+  if(m.type==='yt')return `style="background-image:url('https://i.ytimg.com/vi/${esc(m.yt)}/mqdefault.jpg')"`;
+  if(m.type==='vid')return 'style="background:#1b1b22;color:#fff"';
+  return `style="background:${m.bg?esc(m.bg):'linear-gradient(135deg,#e4dbff,#ffe1d6 55%,#d9f3ea)'};color:${m.bg&&isDark(m.bg)?'#fff':'#0b0b0f'}"`;
+}
+function thumbTxt(m){if(!m)return '';if(m.type==='vid')return '▶ vídeo';if(m.type==='text')return esc(m.t||'Aviso');return ''}
+function isDark(hex){const h=hex.replace('#','');if(h.length<6)return false;const r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16);return (r*299+g*587+b*114)/1000<140}
+function online(d){return d&&d.seen&&Date.now()-d.seen<150000}
+function ago(t){if(!t)return 'nunca';const s=(Date.now()-t)/1000;if(s<90)return 'agora';if(s<3600)return 'há '+Math.round(s/60)+' min';if(s<86400)return 'há '+Math.round(s/3600)+' h';return 'há '+Math.round(s/86400)+' dias'}
+function fmtDur(s){s=Math.round(s);return s>=60?Math.floor(s/60)+' min'+(s%60?' '+(s%60)+' s':''):s+' s'}
+function parseUrl(u){
+  u=u.trim();const m=u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/);
+  if(m)return {type:'yt',yt:m[1],dur:0,name:'Vídeo do YouTube'};
+  if(/\.(mp4|webm|m4v)(\?|$)/i.test(u))return {type:'vid',url:u,dur:0,name:decodeURIComponent(u.split('/').pop().split('?')[0]).slice(0,60)};
+  if(/^https?:\/\//.test(u))return {type:'img',url:u,dur:8,name:u.replace(/^https?:\/\//,'').slice(0,60)};
+  return null;
+}
+function hex2hsl(h){h=h.replace('#','');const r=parseInt(h.substr(0,2),16)/255,g=parseInt(h.substr(2,2),16)/255,b=parseInt(h.substr(4,2),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let H=0;
+  if(d){if(mx===r)H=(g-b)/d+(g<b?6:0);else if(mx===g)H=(b-r)/d+2;else H=(r-g)/d+4;H*=60}return H}
+const hsl=(h,s,l)=>`hsl(${Math.round(((h%360)+360)%360)},${s}%,${l}%)`;
+function grad(o){if(o.gmode==='manual')return o.gc;if(o.gmode==='clima')return ['#ffe9b8','#ffd9cc','#e9dfff'];const h=hex2hsl(o.brand||'#7c5cff');return [hsl(h,85,92),hsl(h+45,90,92),hsl(h-60,60,90)]}
+const gcss=G=>`linear-gradient(135deg,${G[0]},${G[1]} 55%,${G[2]})`;
+
+/* dados de exemplo na primeira vez */
+async function seed(){
+  const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return ymd(x)};
+  const media={
+    m1:{type:'text',name:'Aviso: Matrículas abertas',k:'Matrículas 2027',t:'Matrículas abertas',d:'Garanta a vaga do seu filho. Atendimento na secretaria de segunda a sexta, das 8h às 17h.',bg:'',dur:8},
+    m2:{type:'img',name:'Imagem de exemplo 1',url:'f1.jpg',dur:8},
+    m3:{type:'vid',name:'Vídeo MP4 de exemplo (20 s)',url:'clip.mp4',dur:0},
+    m4:{type:'text',name:'Aviso: Feira de Ciências',k:'Evento',t:'Feira de Ciências',d:'Sábado, das 9h às 13h, na quadra. Aberta às famílias.',bg:'#1d3a8a',dur:8},
+    m5:{type:'img',name:'Imagem de exemplo 2',url:'f2.jpg',dur:8},
+    m6:{type:'yt',name:'YouTube: Big Buck Bunny',yt:'aqz-KE-bpKQ',dur:0}};
+  const scenes={c1:{name:'Recepção',layout:'elevador',v:'auto',fit:'cover',sound:false,hl:true,items:['m1','m2','m3','m4','m5','m6'].map(m=>({m})),
+    msgs:'Reunião de pais na sexta, às 19h\nUniforme de inverno já disponível na secretaria\nTraga sua garrafinha: economize copos plásticos'}};
+  const hl={bdays:[{name:'Marina Costa',info:'Secretaria · quarta',photo:'f1.jpg'},{name:'Paulo Reis',info:'Física · sexta',photo:''}],
+    events:[{k:'Próximo evento',title:'Formatura do 9º ano',info:'18 de dezembro, 19h · Auditório',img:'f2.jpg'}],
+    agenda:[{date:d(4),title:'Feira de Ciências',info:'9h · Quadra'},{date:d(7),title:'Conselho de classe',info:'14h · Sala 3'},{date:d(10),title:'Formatura do 9º ano',info:'19h · Auditório'}]};
+  await P('set','org',ORG0);await P('set','media',media);await P('set','scenes',scenes);await P('set','hl',hl);await P('set','rev',Date.now());
+}
+async function load(){
+  const [org,media,scenes,hl,devices]=await Promise.all(['org','media','scenes','hl','devices'].map(k=>P('get',k)));
+  if(!org&&!media&&!scenes){await seed();return load()}
+  D={org:{...ORG0,...(org||{})},media:media||{},scenes:scenes||{},hl:hl||{},devices:devices||{}};
+  await loadBlobs([...Object.values(D.media).map(m=>m.url),...arr(D.hl.events).map(e=>e.img)]);
+}
+
+/* navegação */
+function go(v){view=v;E=null;HLE=null;location.hash=v;render();scrollTo(0,0)}
+function renderNav(){
+  const o=D.org;
+  $('#nav').innerHTML=`<div class="brand"><i style="${o.logo?`background-image:url('${o.logo}')`:`background:${gcss(grad(o))}`}"></i><div><b>${esc(o.name||'Sua escola')}</b><span>${esc(o.unit||'Painel das telas')}</span></div></div>`+
+    NAV.map(([k,t])=>`<button class="${view===k?'on':''}" onclick="go('${k}')">${svg(k)}${t}</button>`).join('')+
+    `<div class="mode ${DB.remote?'on':''}"><i></i>${DB.remote?'<b>Conectado ao banco.</b> As TVs recebem as mudanças em segundos.':'<b>Modo demonstração.</b> Salva só neste navegador. Abra a TV em outra aba deste navegador para testar.'}</div>`;
+}
+function render(){renderNav();$('#v').innerHTML=(V[view]||V.inicio)();if(view==='cenas'&&E)refreshPrev()}
+const V={};
+
+/* INÍCIO */
+V.inicio=()=>{
+  const devs=Object.values(D.devices).filter(d=>d.paired),on=devs.filter(online).length;
+  return `<div class="top"><div><h1>Olá!</h1><div class="sub">Tudo o que você muda aqui aparece nas telas conectadas.</div></div></div>
+  <div class="grid" style="margin-bottom:16px">
+    <div class="stat"><b>${on}<span style="font-size:22px;color:var(--mut)"> / ${devs.length}</span></b><span>telas online agora</span></div>
+    <div class="stat"><b>${Object.keys(D.scenes).length}</b><span>cenas</span></div>
+    <div class="stat"><b>${Object.keys(D.media).length}</b><span>mídias na biblioteca</span></div>
+  </div>
+  <div class="card"><h2>Colocar uma TV para tocar</h2>
+    <ol style="margin:12px 0 0;padding-left:22px;line-height:1.9">
+      <li>No navegador da TV, abra <b>${esc(TV_URL.replace(/^https?:\/\//,''))}</b></li>
+      <li>A TV mostra um código de 6 letras.</li>
+      <li>Em <a href="#dispositivos" onclick="go('dispositivos');return false">Dispositivos</a>, digite o código, dê um nome e escolha a cena.</li>
+    </ol>
+    <div class="row" style="margin-top:16px"><a class="btn sec" href="${esc(TV_URL)}" target="_blank" rel="noopener">Abrir a tela da TV aqui</a></div>
+  </div>
+  ${DB.remote?'':`<div class="card" style="background:#fff7e6"><h2>Modo demonstração</h2><p class="note" style="margin:6px 0 0">Ainda não há banco de dados ligado, então tudo fica salvo só neste navegador. Para testar agora, clique em "Abrir a tela da TV aqui": a nova aba mostra o código e você conecta por Dispositivos. Para controlar TVs de verdade, falta ligar o Firebase.</p></div>`}`;
+};
+
+/* MÍDIAS */
+V.midias=()=>{
+  const used=id=>Object.values(D.scenes).filter(s=>arr(s.items).some(i=>i.m===id)).length;
+  const list=Object.entries(D.media).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+  return `<div class="top"><div><h1>Mídias</h1><div class="sub">Sua biblioteca. Depois, monte as cenas com estes itens.</div></div></div>
+  <div class="two" style="margin-bottom:16px">
+    <div class="card" style="margin:0"><h2>Adicionar link</h2><p class="note">YouTube, imagem da internet ou vídeo .mp4.</p>
+      <input id="mu" placeholder="Cole o link aqui">
+      <input id="mn" placeholder="Nome na biblioteca (opcional)" style="margin-top:8px">
+      <div class="row" style="margin-top:12px"><button class="btn" onclick="A.addLink()">Adicionar à biblioteca</button>
+      <label class="btn sec file">Enviar imagens<input type="file" accept="image/*" multiple onchange="A.upload(this)"></label></div>
+      <p class="note" style="margin:10px 0 0">Imagens enviadas são reduzidas para caber na TV. Envio de arquivo de vídeo fica para a versão com armazenamento: por enquanto, use YouTube ou um link .mp4.</p>
+    </div>
+    <div class="card" style="margin:0"><h2>Novo aviso de texto</h2><p class="note">Vira um slide grande, sem precisar de arte.</p>
+      <input id="tk" placeholder="Chamada curta (ex.: Evento)">
+      <input id="tt" placeholder="Título (ex.: Feira de Ciências)" style="margin-top:8px">
+      <textarea id="td" rows="2" placeholder="Texto (ex.: Sábado, das 9h às 13h, na quadra)" style="margin-top:8px"></textarea>
+      <div class="row" style="margin-top:10px"><span class="note grow">Fundo</span>
+        <div class="pills" id="tbg">${[['','Degradê da marca'],['#1d3a8a','Azul'],['#0b0b0f','Preto'],['#b42318','Vermelho']].map(([v,t],i)=>`<button class="pill ${i===0?'on':''}" data-v="${v}" onclick="A.pickBg(this)">${t}</button>`).join('')}</div></div>
+      <button class="btn" style="margin-top:12px" onclick="A.addText()">Criar aviso</button>
+    </div>
+  </div>
+  <div class="grid">${list.map(([id,m])=>`<div class="m"><div class="th" ${thumb(m)}>${thumbTxt(m)}</div><div class="b">
+     <div><span class="tag">${TYPE[m.type]||m.type}</span> ${used(id)?`<span class="tag gr">em ${used(id)} cena${used(id)>1?'s':''}</span>`:''}</div>
+     <b>${esc(m.name)}</b>
+     <div class="row" style="margin-top:auto"><span class="note" style="flex:1">${m.type==='vid'||m.type==='yt'?(m.dur?m.dur+' s':'duração do vídeo'):(m.dur||8)+' s'}</span><button class="btn dang sm" onclick="A.delMedia('${id}')">Excluir</button></div>
+   </div></div>`).join('')||'<div class="empty">Nenhuma mídia ainda.</div>'}</div>`;
+};
+
+/* CENAS */
+V.cenas=()=>{
+  if(E)return sceneEditor();
+  const devs=Object.values(D.devices).filter(d=>d.paired);
+  const LN={elevador:'Elevador',faixa:'Com faixa',cheia:'Tela cheia'};
+  return `<div class="top"><div><h1>Cenas</h1><div class="sub">Uma cena é a sequência que toca em loop, com o layout da tela.</div></div><button class="btn" onclick="A.newScene()">+ Nova cena</button></div>
+  <div class="grid">${Object.entries(D.scenes).map(([id,s])=>{const it=arr(s.items);const tot=it.reduce((a,i)=>{const m=D.media[i.m];return a+(+(i.dur??m?.dur)||((m&&(m.type==='vid'||m.type==='yt'))?20:8))},0);
+    const first=D.media[it[0]?.m],nt=devs.filter(d=>d.scene===id).length;
+    return `<div class="m" style="cursor:pointer" onclick="A.edit('${id}')"><div class="th" ${thumb(first)}>${thumbTxt(first)}</div><div class="b"><b style="font-size:18px">${esc(s.name)}</b>
+      <span class="note">${it.length} itens · cerca de ${fmtDur(tot)}</span><div><span class="tag">${LN[s.layout]||'Elevador'}</span> <span class="tag gr">${nt} tela${nt===1?'':'s'}</span></div></div></div>`}).join('')||'<div class="empty">Nenhuma cena ainda.</div>'}</div>`;
+};
+function sceneEditor(){
+  const it=arr(E.items),LN=[['elevador','Elevador'],['faixa','Com faixa'],['cheia','Tela cheia']];
+  const pills=(k,opts)=>`<div class="pills">${opts.map(([v,t])=>`<button class="pill ${String(E[k])===String(v)?'on':''}" onclick="A.setE('${k}','${v}')">${t}</button>`).join('')}</div>`;
+  const tot=it.reduce((a,i)=>{const m=D.media[i.m];return a+(+(i.dur??m?.dur)||20)},0);
+  return `<div class="top"><div><a href="#cenas" onclick="A.back();return false" class="note">← Cenas</a><h1 style="margin-top:6px"><input value="${esc(E.name)}" oninput="E.name=this.value" style="font-size:36px;font-weight:600;letter-spacing:-.04em;border:0;padding:0;background:none;min-height:0" aria-label="Nome da cena"></h1></div>
+    <div class="row"><button class="btn dang" onclick="A.delScene()">Excluir</button><button class="btn" onclick="A.saveScene()">Salvar e enviar</button></div></div>
+  <div class="two">
+    <div>
+      <div class="card"><h2>Sequência</h2><p class="note">${it.length} itens · cerca de ${fmtDur(tot)} por volta. Tempo em segundos; em vídeo, 0 usa a duração do vídeo.</p>
+        ${it.map((i,n)=>{const m=D.media[i.m];return `<div class="it"><span class="n">${n+1}</span><div class="th" ${thumb(m)}>${thumbTxt(m)}</div>
+          <div class="nm"><b>${esc(m?m.name:'(mídia excluída)')}</b><span class="note">${m?TYPE[m.type]:''}</span></div>
+          <label class="sec"><input type="number" min="0" value="${esc(i.dur??m?.dur??8)}" onchange="A.dur(${n},this.value)" aria-label="Segundos"> s</label>
+          <button class="btn sec ic" onclick="A.mv(${n},-1)" ${n?'':'disabled'} aria-label="Subir">↑</button>
+          <button class="btn sec ic" onclick="A.mv(${n},1)" ${n<it.length-1?'':'disabled'} aria-label="Descer">↓</button>
+          <button class="btn dang ic" onclick="A.rm(${n})" aria-label="Remover">×</button></div>`}).join('')||'<div class="empty">Toque nas mídias abaixo para adicionar.</div>'}
+        <label class="f">Adicionar da biblioteca</label>
+        <div class="chips">${Object.entries(D.media).map(([id,m])=>`<button class="chip" onclick="A.addItem('${id}')"><div class="th" ${thumb(m)}>${m.type==='vid'?'▶':''}</div><span>${esc(m.name)}</span></button>`).join('')}</div>
+        <p class="note"><a href="#midias" onclick="A.saveScene(true).then(()=>go('midias'));return false">Ir para Mídias</a> para enviar algo novo.</p>
+      </div>
+      <div class="card"><h2>Layout da tela</h2><p class="note">Vale para todas as telas que tocam esta cena.</p>
+        ${pills('layout',LN)}
+        <p class="note">${{elevador:'Propaganda grande, coluna com logo, hora, clima e destaques, e a faixa de avisos embaixo.',faixa:'Propaganda grande com a faixa de avisos embaixo.',cheia:'Só a propaganda, ocupando a tela toda.'}[E.layout]}</p>
+        <label class="f">Orientação</label>${pills('v',[['auto','Automática'],['h','Horizontal'],['v','Vertical']])}
+        <label class="f">Imagens e vídeos</label>${pills('fit',[['cover','Preencher (corta bordas)'],['contain','Ajustar (barras)']])}
+        <label class="f">Som dos vídeos</label>${pills('sound',[['false','Mudo'],['true','Com som']])}
+        ${E.layout==='elevador'?`<label class="f">Cartão de destaques</label>${pills('hl',[['true','Mostrar'],['false','Esconder']])}<p class="note">O conteúdo dos destaques fica em <a href="#destaques" onclick="A.saveScene(true).then(()=>go('destaques'));return false">Destaques</a>.</p>`:''}
+      </div>
+      ${E.layout!=='cheia'?`<div class="card"><h2>Avisos da faixa</h2><p class="note">Um por linha. O primeiro aparece em destaque, na cor da marca. Deixe vazio para esconder a faixa.</p>
+        <textarea rows="5" oninput="E.msgs=this.value">${esc(E.msgs)}</textarea></div>`:''}
+    </div>
+    <div class="sticky"><div class="card"><div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Pré-visualização</h2><button class="btn sec sm" onclick="A.saveScene(true)">Atualizar</button></div>
+      <div class="prev ${E.v==='v'?'v':''}" id="prevbox"></div>
+      <p class="note" style="margin:10px 0 0">Mostra a última versão salva. Aniversariantes aparecem aqui, mas na TV só em telas internas.</p></div></div>
+  </div>`;
+}
+function refreshPrev(){const b=$('#prevbox');if(!b||!eid)return;b.innerHTML=`<iframe src="${esc(TV_URL)}index.html?cena=${eid}&t=${Date.now()}" title="Pré-visualização" allow="autoplay"></iframe>`}
+
+/* DESTAQUES */
+V.destaques=()=>{
+  if(!HLE)HLE={bdays:arr(D.hl.bdays),events:arr(D.hl.events),agenda:arr(D.hl.agenda)};
+  const H=HLE,today=ymd(new Date());
+  return `<div class="top"><div><h1>Destaques</h1><div class="sub">O cartão da coluna lateral no layout Elevador. Troca a cada 15 s, com até 2 itens por cartão.</div></div><button class="btn" onclick="A.saveHl()">Salvar e enviar</button></div>
+  <div class="card"><h2>Aniversariantes</h2><p class="note">Só colaboradores. Aparecem apenas nas telas marcadas como <b>Interna</b> em Dispositivos.</p>
+    ${H.bdays.map((p,n)=>`<div class="it"><label class="file av" style="${p.photo?`background-image:url('${esc(src(p.photo))}')`:''};cursor:pointer" title="Trocar foto">${p.photo?'':'+'}<input type="file" accept="image/*" onchange="A.bphoto(${n},this)"></label>
+      <input class="grow" value="${esc(p.name)}" placeholder="Nome" oninput="HLE.bdays[${n}].name=this.value" style="flex:1">
+      <input value="${esc(p.info)}" placeholder="Setor · dia" oninput="HLE.bdays[${n}].info=this.value" style="flex:1">
+      <button class="btn dang ic" onclick="HLE.bdays.splice(${n},1);render()" aria-label="Remover">×</button></div>`).join('')}
+    <button class="btn sec" onclick="HLE.bdays.push({name:'',info:'',photo:''});render()">+ Aniversariante</button>
+  </div>
+  <div class="card"><h2>Eventos</h2><p class="note">Um cartão por evento, com foto em cima e texto embaixo. Aparece em todas as telas.</p>
+    ${H.events.map((e,n)=>`<div class="it" style="align-items:flex-start"><label class="file th" style="width:120px;height:76px;cursor:pointer;${e.img?`background-image:url('${esc(src(e.img))}')`:''}">${e.img?'':'+ foto'}<input type="file" accept="image/*" onchange="A.evimg(${n},this)"></label>
+      <div style="flex:1;display:grid;gap:8px"><input value="${esc(e.k)}" placeholder="Chamada (ex.: Próximo evento)" oninput="HLE.events[${n}].k=this.value"><input value="${esc(e.title)}" placeholder="Título" oninput="HLE.events[${n}].title=this.value"><input value="${esc(e.info)}" placeholder="Data, hora e local" oninput="HLE.events[${n}].info=this.value"></div>
+      <div style="display:grid;gap:8px">${e.img?`<button class="btn sec sm" onclick="HLE.events[${n}].img='';render()">Tirar foto</button>`:''}<button class="btn dang ic" onclick="HLE.events.splice(${n},1);render()" aria-label="Remover">×</button></div></div>`).join('')}
+    <button class="btn sec" onclick="HLE.events.push({k:'Próximo evento',title:'',info:'',img:''});render()">+ Evento</button>
+  </div>
+  <div class="card"><h2>Agenda</h2><p class="note">Mostra os próximos 6 compromissos, 2 por cartão. Datas que já passaram somem sozinhas.</p>
+    ${H.agenda.map((a,n)=>`<div class="it" style="${a.date&&a.date<today?'opacity:.5':''}"><input type="date" value="${esc(a.date)}" onchange="HLE.agenda[${n}].date=this.value;render()" style="width:170px;flex:none">
+      <input value="${esc(a.title)}" placeholder="Compromisso" oninput="HLE.agenda[${n}].title=this.value" style="flex:1"><input value="${esc(a.info)}" placeholder="Hora · local" oninput="HLE.agenda[${n}].info=this.value" style="flex:1">
+      <button class="btn dang ic" onclick="HLE.agenda.splice(${n},1);render()" aria-label="Remover">×</button></div>`).join('')}
+    <button class="btn sec" onclick="HLE.agenda.push({date:ymd(new Date()),title:'',info:''});render()">+ Compromisso</button>
+  </div>`;
+};
+
+/* DISPOSITIVOS */
+V.dispositivos=()=>{
+  const devs=Object.entries(D.devices).filter(([c,d])=>d.paired).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+  const scOpts=cur=>`<option value="">Nenhuma</option>`+Object.entries(D.scenes).map(([id,s])=>`<option value="${id}" ${id===cur?'selected':''}>${esc(s.name)}</option>`).join('');
+  return `<div class="top"><div><h1>Dispositivos</h1><div class="sub">As telas conectadas e a cena que cada uma toca.</div></div><button class="btn sec" onclick="A.refreshDev()">Atualizar status</button></div>
+  <div class="card"><h2>Conectar nova tela</h2><p class="note">Abra <b>${esc(TV_URL.replace(/^https?:\/\//,''))}</b> no navegador da TV e digite o código que aparecer.</p>
+    <div class="row"><input id="pc" class="code" placeholder="Código" maxlength="6" style="max-width:200px;text-transform:uppercase"><input id="pn" class="grow" placeholder="Nome da tela (ex.: Recepção, Sala dos professores)">
+      <select id="ps" style="max-width:220px">${scOpts(Object.keys(D.scenes)[0])}</select></div>
+    <div class="row" style="margin-top:10px"><div class="pills grow" id="pk"><button class="pill on" data-v="publica" onclick="A.pk(this)">Pública</button><button class="pill" data-v="interna" onclick="A.pk(this)">Interna</button></div><button class="btn" onclick="A.pair()">Conectar</button></div>
+    <p class="note" style="margin:8px 0 0"><b>Pública</b>: recepção, corredor, vitrine. <b>Interna</b>: sala dos professores, copa. Aniversariantes só aparecem nas internas.</p>
+  </div>
+  <div class="card"><h2>Telas (${devs.length})</h2>
+    ${devs.length?`<div style="overflow-x:auto"><table><thead><tr><th>Tela</th><th>Tipo</th><th>Cena</th><th class="hide-m">Última atividade</th><th></th></tr></thead><tbody>
+    ${devs.map(([c,d])=>`<tr><td><span class="dot ${online(d)?'ok':''}"></span><b>${esc(d.name||'Sem nome')}</b><div class="note code">${c}</div></td>
+      <td><select onchange="A.devSet('${c}','kind',this.value)"><option value="publica" ${d.kind!=='interna'?'selected':''}>Pública</option><option value="interna" ${d.kind==='interna'?'selected':''}>Interna</option></select></td>
+      <td><select onchange="A.devSet('${c}','scene',this.value)">${scOpts(d.scene)}</select></td>
+      <td class="hide-m note">${online(d)?'online':ago(d.seen)}</td>
+      <td><button class="btn dang sm" onclick="A.unpair('${c}')">Desconectar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma tela conectada ainda.</div>'}
+    <p class="note" style="margin:10px 0 0">Ao trocar a cena, a TV muda em poucos segundos. Ponto verde: a tela deu sinal nos últimos 2 minutos.</p>
+  </div>`;
+};
+
+/* IDENTIDADE */
+V.identidade=()=>{
+  const o=D.org,G=grad(o);
+  return `<div class="top"><div><h1>Identidade</h1><div class="sub">Nome, logo e cores usados em todas as telas.</div></div><button class="btn" onclick="A.saveOrg()">Salvar e enviar</button></div>
+  <div class="two"><div>
+    <div class="card"><h2>Escola ou empresa</h2>
+      <label class="f">Nome</label><input value="${esc(o.name)}" oninput="D.org.name=this.value">
+      <label class="f">Unidade ou setor (opcional)</label><input value="${esc(o.unit)}" oninput="D.org.unit=this.value">
+      <label class="f">Logo</label><div class="row"><div class="th" style="width:64px;height:64px;border-radius:18px;${o.logo?`background-image:url('${o.logo}')`:`background:${gcss(G)}`}"></div>
+        <label class="btn sec file">Enviar logo<input type="file" accept="image/*" onchange="A.logo(this)"></label>${o.logo?'<button class="btn dang sm" onclick="D.org.logo=\'\';render()">Remover</button>':''}</div>
+      <label class="f">Cidade da previsão do tempo</label><select onchange="D.org.city=+this.value">${CITIES.map((c,i)=>`<option value="${i}" ${i===+o.city?'selected':''}>${c}</option>`).join('')}</select>
+    </div>
+    <div class="card"><h2>Cores</h2>
+      <label class="f">Cor da marca</label><div class="row"><input type="color" value="${esc(o.brand)}" oninput="D.org.brand=this.value;A.swatch()"><span class="note grow">Muda o selo Avisos, a barra de progresso, os títulos dos cartões e a primeira mensagem da faixa.</span></div>
+      <label class="f">Degradê</label><div class="pills">${[['auto','Automático pela marca'],['clima','Acompanha o clima'],['manual','Manual']].map(([v,t])=>`<button class="pill ${o.gmode===v?'on':''}" onclick="D.org.gmode='${v}';render()">${t}</button>`).join('')}</div>
+      ${o.gmode==='manual'?`<div class="row" style="margin-top:12px">${[0,1,2].map(k=>`<input type="color" value="${esc(o.gc[k])}" oninput="D.org.gc[${k}]=this.value;A.swatch()" aria-label="Cor ${k+1}">`).join('')}</div>`:''}
+      <p class="note">${{auto:'Três tons pastel calculados a partir da cor da marca.',clima:'Quente com sol, azulado com chuva, lilás à noite. Muda sozinho na TV.',manual:'Escolha as três cores.'}[o.gmode]} O texto sobre o degradê troca sozinho entre preto e branco para manter a leitura.</p>
+    </div>
+  </div>
+  <div class="sticky"><div class="card"><h2>Amostra</h2><div class="sw" id="sw" style="background:${gcss(G)};margin:12px 0"></div>
+    <div class="row"><span style="background:${esc(o.brand)};color:${isDark(o.brand)?'#fff':'#0b0b0f'};border-radius:999px;padding:8px 16px;font-weight:600" id="swp">Avisos</span><span class="note">selo da faixa</span></div></div></div></div>`;
+};
+
+/* ações */
+const A={
+  async addLink(){const u=$('#mu').value,m=parseUrl(u);if(!m){toast('Link não reconhecido. Ele precisa começar com http.');return}
+    if($('#mn').value.trim())m.name=$('#mn').value.trim();const id=uid();D.media[id]=m;if(await save('media/'+id,m,'Adicionado à biblioteca.'))render()},
+  async upload(inp){const fs=[...inp.files];if(!fs.length)return;toast('Enviando '+fs.length+' imagem(ns)...');
+    for(const f of fs){try{const data=await resize(f,1280,.78);const ref=await storeBlob(data);const id=uid();const m={type:'img',name:f.name.replace(/\.[^.]+$/,''),url:ref,dur:8};D.media[id]=m;await P('set','media/'+id,m)}catch(e){toast('Falhou: '+e);return}}
+    await P('set','rev',Date.now());toast('Imagens adicionadas.');render()},
+  pickBg(b){[...b.parentNode.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')},
+  async addText(){const t=$('#tt').value.trim();if(!t){toast('Escreva pelo menos o título.');return}
+    const bg=$('#tbg .on').dataset.v,m={type:'text',name:'Aviso: '+t,k:$('#tk').value.trim(),t,d:$('#td').value.trim(),bg,dur:8},id=uid();D.media[id]=m;if(await save('media/'+id,m,'Aviso criado.'))render()},
+  async delMedia(id){const sc=Object.entries(D.scenes).filter(([k,s])=>arr(s.items).some(i=>i.m===id));
+    if(!confirm(sc.length?`Esta mídia está em ${sc.length} cena(s). Excluir e tirar das cenas?`:'Excluir esta mídia?'))return;
+    for(const [k,s] of sc){s.items=arr(s.items).filter(i=>i.m!==id);await P('set','scenes/'+k,s)}
+    const m=D.media[id];delete D.media[id];await P('set','media/'+id,null);if(m&&String(m.url).startsWith('b:'))await P('set','blobs/'+m.url.slice(2),null);await save('rev',Date.now(),'Excluída.');render()},
+  newScene(){eid=uid();E={name:'Nova cena',layout:'elevador',v:'auto',fit:'cover',sound:false,hl:true,items:[],msgs:''};render()},
+  edit(id){eid=id;E=JSON.parse(JSON.stringify(D.scenes[id]));E.items=arr(E.items);render()},
+  back(){E=null;render()},
+  setE(k,v){E[k]=v==='true'?true:v==='false'?false:v;render()},
+  addItem(id){E.items.push({m:id});render()},
+  dur(n,v){E.items[n].dur=v===''?null:+v},
+  mv(n,d){const t=E.items[n];E.items[n]=E.items[n+d];E.items[n+d]=t;render()},
+  rm(n){E.items.splice(n,1);render()},
+  async saveScene(quiet){const s=JSON.parse(JSON.stringify(E));s.items=s.items.map(i=>i.dur==null||isNaN(i.dur)?{m:i.m}:{m:i.m,dur:i.dur});
+    D.scenes[eid]=s;if(await save('scenes/'+eid,s,quiet?false:undefined)){if(view==='cenas'&&E)refreshPrev();if(quiet)toast('Salvo.')}},
+  async delScene(){const n=Object.values(D.devices).filter(d=>d.paired&&d.scene===eid).length;if(!confirm(n?`${n} tela(s) tocam esta cena e ficarão sem conteúdo. Excluir mesmo assim?`:'Excluir esta cena?'))return;
+    delete D.scenes[eid];await save('scenes/'+eid,null,'Cena excluída.');E=null;render()},
+  async bphoto(n,inp){const f=inp.files[0];if(!f)return;HLE.bdays[n].photo=await square(f,200);render()},
+  async evimg(n,inp){const f=inp.files[0];if(!f)return;toast('Enviando foto...');HLE.events[n].img=await storeBlob(await resize(f,960,.78));render()},
+  async saveHl(){const H={bdays:HLE.bdays.filter(p=>p.name.trim()),events:HLE.events.filter(e=>e.title.trim()),agenda:HLE.agenda.filter(a=>a.title.trim()&&a.date)};
+    D.hl=H;if(await save('hl',H)){HLE=null;render()}},
+  pk(b){[...b.parentNode.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')},
+  async pair(){const c=$('#pc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){toast('O código tem 6 letras e números.');return}
+    let d;try{d=await P('get','devices/'+c)}catch(e){toast('Sem conexão: '+e);return}
+    if(!d){toast('Código não encontrado. Confira se a TV está mostrando a tela do código.');return}
+    const nd={...d,paired:true,name:$('#pn').value.trim()||'Tela '+c,scene:$('#ps').value||null,kind:$('#pk .on').dataset.v};if(!nd.scene)delete nd.scene;
+    D.devices[c]=nd;if(await save('devices/'+c,nd,'Tela conectada! Ela começa a tocar em poucos segundos.'))render()},
+  async devSet(c,k,v){const d=D.devices[c];if(v)d[k]=v;else delete d[k];await save('devices/'+c+'/'+k,v||null,k==='scene'?'Cena enviada para a tela.':'Salvo.')},
+  async unpair(c){if(!confirm('Desconectar esta tela? Ela volta a mostrar um código.'))return;delete D.devices[c];await save('devices/'+c,null,'Tela desconectada.');render()},
+  async refreshDev(quiet){try{D.devices=(await P('get','devices'))||{};if(view==='dispositivos'||view==='inicio')render();if(!quiet)toast('Status atualizado.')}catch(e){}},
+  async logo(inp){const f=inp.files[0];if(!f)return;D.org.logo=await resize(f,240,.9,true);render()},
+  swatch(){const o=D.org;$('#sw').style.background=gcss(grad(o));const p=$('#swp');p.style.background=o.brand;p.style.color=isDark(o.brand)?'#fff':'#0b0b0f'},
+  async saveOrg(){if(await save('org',D.org))render()}
+};
+window.A=A;window.go=go;
+setInterval(()=>{if(view==='dispositivos'||view==='inicio')A.refreshDev(true)},20000);
+(async()=>{try{await load()}catch(e){$('#v').innerHTML=`<div class="card"><h2>Não consegui abrir os dados</h2><p class="note">${esc(e)}</p></div>`;return}render()})();
+</script>
+</body>
+</html>

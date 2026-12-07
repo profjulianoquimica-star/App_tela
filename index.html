@@ -496,6 +496,8 @@ function keepAwake(){
 document.addEventListener('visibilitychange',function(){if(awakeOn&&document.visibilityState==='visible')keepAwake()});
 function firstTouch(){keepAwake();document.removeEventListener('touchend',firstTouch,true);document.removeEventListener('click',firstTouch,true);document.removeEventListener('keydown',firstTouch,true)}
 document.addEventListener('touchend',firstTouch,true);document.addEventListener('click',firstTouch,true);document.addEventListener('keydown',firstTouch,true);
+/* vídeo mudo pode tocar sem toque na maioria dos navegadores: já começa ao abrir */
+setTimeout(keepAwake,1500);
 })();
 </script>
 </body>

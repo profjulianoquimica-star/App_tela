@@ -329,7 +329,8 @@ V.cenas=()=>{
   <div class="grid">${Object.entries(D.scenes).map(([id,s])=>{const it=arr(s.items);const tot=it.reduce((a,i)=>{const m=D.media[i.m];return a+(+(i.dur??m?.dur)||((m&&(m.type==='vid'||m.type==='yt'))?20:8))},0);
     const first=D.media[it[0]?.m],nt=devs.filter(d=>eff(d).scene===id).length;
     return `<div class="m" style="cursor:pointer" onclick="A.edit('${id}')"><div class="th" ${thumb(first)}>${thumbTxt(first)}</div><div class="b"><b style="font-size:18px">${esc(s.name)}</b>
-      <span class="note">${it.length} itens · cerca de ${fmtDur(tot)}</span><div><span class="tag">${LN[s.layout]||'Elevador'}</span> <span class="tag gr">${nt} tela${nt===1?'':'s'}</span></div></div></div>`}).join('')||'<div class="empty">Nenhuma cena ainda.</div>'}</div>`;
+      <span class="note">${it.length} itens · cerca de ${fmtDur(tot)}</span><div><span class="tag">${LN[s.layout]||'Elevador'}</span> <span class="tag gr">${nt} tela${nt===1?'':'s'}</span></div>
+      <span class="note">${(()=>{const w=[...Object.values(D.amb).filter(a=>a.scene===id).map(a=>a.name),...devs.filter(d=>!(d.amb&&D.amb[d.amb])&&d.scene===id).map(d=>d.name)];return w.length?'Toca em: '+esc(w.join(', ')):'Não está tocando em nenhum lugar'})()}</span></div></div>`}).join('')||'<div class="empty">Nenhuma cena ainda.</div>'}</div>`;
 };
 function sceneEditor(){
   const it=arr(E.items),LN=[['elevador','Elevador'],['faixa','Com faixa'],['cheia','Tela cheia']];
@@ -339,6 +340,7 @@ function sceneEditor(){
     <div class="row"><button class="btn dang" onclick="A.delScene()">Excluir</button><button class="btn" onclick="A.saveScene()">Salvar e enviar</button></div></div>
   <div class="two">
     <div>
+      ${whereCard()}
       <div class="card"><h2>Sequência</h2><p class="note">${it.length} itens · cerca de ${fmtDur(tot)} por volta. Tempo em segundos; em vídeo, 0 usa a duração do vídeo.</p>
         ${it.map((i,n)=>{const m=D.media[i.m];return `<div class="it"><span class="n">${n+1}</span><div class="th" ${thumb(m)}>${thumbTxt(m)}</div>
           <div class="nm"><b>${esc(m?m.name:'(mídia excluída)')}</b><span class="note">${m?TYPE[m.type]:''}</span></div>
@@ -366,6 +368,20 @@ function sceneEditor(){
       <p class="note" style="margin:10px 0 0">Mostra a última versão salva. Aniversariantes aparecem aqui, mas na TV só em telas internas.</p></div></div>
   </div>`;
 }
+function whereCard(){
+  const ambs=Object.entries(D.amb).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+  const devs=Object.entries(D.devices).filter(([c,d])=>d.paired);
+  const loose=devs.filter(([c,d])=>!(d.amb&&D.amb[d.amb]));
+  const pill=(on,act,label,sub)=>`<button class="pill ${on?'on':''}" onclick="${act}" style="text-align:left;line-height:1.2;padding:8px 16px">${on?'✓ ':''}${esc(label)}${sub?`<br><span class="note" style="font-size:12px">${sub}</span>`:''}</button>`;
+  return `<div class="card" style="border:2px solid var(--ink)"><h2>Onde esta cena toca</h2><p class="note">Toque para ligar. A tela troca para esta cena em poucos segundos. Cada tela toca uma cena por vez.</p>
+    <label class="f">Ambientes</label>
+    <div class="pills">${ambs.map(([id,a])=>{const n=devs.filter(([c,d])=>d.amb===id).length,other=a.scene&&a.scene!==eid?D.scenes[a.scene]?.name:'';
+      return pill(a.scene===eid,`A.whereAmb('${id}')`,a.name,`${n} tela${n===1?'':'s'} · ${a.kind==='interna'?'Interna':'Pública'}${other?' · agora: '+esc(other):''}`)}).join('')||'<span class="note">Nenhum ambiente ainda.</span>'}</div>
+    <div class="row" style="margin-top:10px"><input id="wan" class="grow" placeholder="Novo ambiente (ex.: Sala dos professores)" style="min-height:40px"><select id="wak" style="max-width:140px;min-height:40px"><option value="publica">Pública</option><option value="interna">Interna</option></select><button class="btn sec sm" onclick="A.whereNewAmb()">Criar e ligar</button></div>
+    <label class="f">Telas sem ambiente</label>
+    <div class="pills">${loose.map(([c,d])=>{const other=d.scene&&d.scene!==eid?D.scenes[d.scene]?.name:'';return pill(d.scene===eid,`A.whereDev('${c}')`,d.name||c,`${online(d)?'online':'offline'}${other?' · agora: '+esc(other):''}`)}).join('')||`<span class="note">${devs.length?'Todas as telas estão em ambientes.':'Nenhuma tela conectada ainda.'} <a href="#dispositivos" onclick="A.saveScene(true).then(()=>go('dispositivos'));return false">Conectar uma tela</a></span>`}</div>
+  </div>`}
+async function ensureScene(){if(!D.scenes[eid])await A.saveScene(true)}
 function refreshPrev(){const b=$('#prevbox');if(!b||!eid)return;b.innerHTML=`<iframe src="${esc(TV_URL)}index.html?cena=${eid}&t=${Date.now()}" title="Pré-visualização" allow="autoplay"></iframe>`}
 
 /* DESTAQUES */
@@ -488,6 +504,12 @@ const A={
   tfPrev(){const f=TF,k=$('#tfk');if(!k)return;k.textContent=f.k||'Chamada';$('#tft').textContent=f.t||'Título do aviso';$('#tfd').textContent=f.d||'Texto de apoio do aviso.';const tl=f.t.length;$('#tft').style.fontSize=tl>48?'clamp(18px,2.6vw,30px)':tl>28?'clamp(20px,3.2vw,38px)':'clamp(24px,4vw,48px)'},
   async saveM(){const m={...D.media[EM]};if(TF.name&&TF.name.trim())m.name=TF.name.trim();m.dur=+TF.dur||0;['from','until'].forEach(k=>{if(TF[k])m[k]=TF[k];else delete m[k]});
     D.media[EM]=m;await save('media/'+EM,m,'Mídia salva.');EM=null;TF=null;render()},
+  async whereAmb(id){await ensureScene();const a=D.amb[id],on=a.scene===eid;if(on)delete a.scene;else a.scene=eid;
+    await save('ambientes/'+id+'/scene',on?null:eid,on?'Desligado em '+a.name+'.':'Ligado em '+a.name+'. As telas de lá trocam em segundos.');render()},
+  async whereDev(c){await ensureScene();const d=D.devices[c],on=d.scene===eid;if(on)delete d.scene;else d.scene=eid;
+    await save('devices/'+c+'/scene',on?null:eid,on?'Desligado em '+(d.name||c)+'.':'Ligado em '+(d.name||c)+'.');render()},
+  async whereNewAmb(){const n=$('#wan').value.trim();if(!n){toast('Dê um nome ao ambiente.');return}await ensureScene();const id=uid(),a={name:n,kind:$('#wak').value,scene:eid};D.amb[id]=a;
+    await save('ambientes/'+id,a,'Ambiente criado com esta cena.');render()},
   async togScene(sid){const s=D.scenes[sid];s.items=arr(s.items);const has=s.items.some(i=>i.m===EM);
     s.items=has?s.items.filter(i=>i.m!==EM):[...s.items,{m:EM}];await save('scenes/'+sid,s,has?'Tirado da cena '+s.name+'.':'Incluído no fim da cena '+s.name+'.');render()},
   async addTicks(){const lines=$('#nt').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length){toast('Escreva o aviso.');return}
@@ -558,6 +580,7 @@ const A={
   async saveOrg(){if(await save('org',D.org))render()}
 };
 window.A=A;window.go=go;
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v&&v!==view&&V[v])go(v)});
 setInterval(()=>{if(view==='dispositivos'||view==='inicio')A.refreshDev(true)},20000);
 (async()=>{try{await load()}catch(e){$('#v').innerHTML=`<div class="card"><h2>Não consegui abrir os dados</h2><p class="note">${esc(e)}</p></div>`;return}render()})();
 </script>
